@@ -73,38 +73,44 @@
 <line x1="160" y1="266" x2="181" y2="266" stroke="#D4C9AE" stroke-width="1" marker-end="url(#arrow)"/>
 
 <g>
-<rect x="183" y="242" width="110" height="48" rx="8" fill="#FBEAD1" stroke="#E8A33D" stroke-width="1"/>
-<text x="238" y="266" text-anchor="middle" dominant-baseline="central" font-family="'Karla', sans-serif" font-size="13" font-weight="600" fill="#8A5D1B">Guardrail</text>
+<rect x="183" y="242" width="100" height="48" rx="8" fill="#FBEAD1" stroke="#E8A33D" stroke-width="1"/>
+<text x="233" y="266" text-anchor="middle" dominant-baseline="central" font-family="'Karla', sans-serif" font-size="13" font-weight="600" fill="#8A5D1B">Guardrail</text>
 </g>
-<line x1="293" y1="266" x2="316" y2="266" stroke="#D4C9AE" stroke-width="1" marker-end="url(#arrow)"/>
+<line x1="283" y1="266" x2="303" y2="266" stroke="#D4C9AE" stroke-width="1" marker-end="url(#arrow)"/>
 
 <g>
-<rect x="318" y="242" width="95" height="48" rx="8" fill="#FBEAD1" stroke="#E8A33D" stroke-width="1"/>
-<text x="365" y="266" text-anchor="middle" dominant-baseline="central" font-family="'Karla', sans-serif" font-size="13" font-weight="600" fill="#8A5D1B">Creator</text>
+<rect x="305" y="242" width="80" height="48" rx="8" fill="#FBEAD1" stroke="#E8A33D" stroke-width="1"/>
+<text x="345" y="266" text-anchor="middle" dominant-baseline="central" font-family="'Karla', sans-serif" font-size="13" font-weight="600" fill="#8A5D1B">Creator</text>
 </g>
-<line x1="413" y1="266" x2="436" y2="266" stroke="#D4C9AE" stroke-width="1" marker-end="url(#arrow)"/>
+<line x1="385" y1="266" x2="405" y2="266" stroke="#D4C9AE" stroke-width="1" marker-end="url(#arrow)"/>
 
 <g>
-<rect x="438" y="242" width="165" height="48" rx="8" fill="#FBEAD1" stroke="#E8A33D" stroke-width="1"/>
-<text x="520" y="266" text-anchor="middle" dominant-baseline="central" font-family="'Karla', sans-serif" font-size="13" font-weight="600" fill="#8A5D1B">Structural check</text>
+<rect x="407" y="242" width="140" height="48" rx="8" fill="#FBEAD1" stroke="#E8A33D" stroke-width="1"/>
+<text x="477" y="266" text-anchor="middle" dominant-baseline="central" font-family="'Karla', sans-serif" font-size="13" font-weight="600" fill="#8A5D1B">Structural check</text>
 </g>
-<line x1="603" y1="266" x2="626" y2="266" stroke="#D4C9AE" stroke-width="1" marker-end="url(#arrow)"/>
+<line x1="547" y1="266" x2="567" y2="266" stroke="#D4C9AE" stroke-width="1" marker-end="url(#arrow)"/>
 
 <g>
-<rect x="628" y="242" width="110" height="48" rx="8" fill="#FBEAD1" stroke="#E8A33D" stroke-width="1"/>
-<text x="683" y="266" text-anchor="middle" dominant-baseline="central" font-family="'Karla', sans-serif" font-size="13" font-weight="600" fill="#8A5D1B">Evaluator</text>
+<rect x="569" y="242" width="80" height="48" rx="8" fill="#FBEAD1" stroke="#E8A33D" stroke-width="1"/>
+<text x="609" y="266" text-anchor="middle" dominant-baseline="central" font-family="'Karla', sans-serif" font-size="13" font-weight="600" fill="#8A5D1B">Safety</text>
 </g>
-<line x1="738" y1="266" x2="761" y2="266" stroke="#D4C9AE" stroke-width="1" marker-end="url(#arrow)"/>
+<line x1="649" y1="266" x2="669" y2="266" stroke="#D4C9AE" stroke-width="1" marker-end="url(#arrow)"/>
 
 <g>
-<rect x="763" y="242" width="110" height="48" rx="8" fill="#FBEAD1" stroke="#E8A33D" stroke-width="1"/>
-<text x="818" y="266" text-anchor="middle" dominant-baseline="central" font-family="'Karla', sans-serif" font-size="13" font-weight="600" fill="#8A5D1B">Corrector</text>
+<rect x="671" y="242" width="100" height="48" rx="8" fill="#FBEAD1" stroke="#E8A33D" stroke-width="1"/>
+<text x="721" y="266" text-anchor="middle" dominant-baseline="central" font-family="'Karla', sans-serif" font-size="13" font-weight="600" fill="#8A5D1B">Evaluator</text>
 </g>
-<line x1="873" y1="266" x2="896" y2="266" stroke="#D4C9AE" stroke-width="1" marker-end="url(#arrow)"/>
+<line x1="771" y1="266" x2="791" y2="266" stroke="#D4C9AE" stroke-width="1" marker-end="url(#arrow)"/>
 
 <g>
-<rect x="898" y="242" width="140" height="48" rx="8" fill="#8A5D1B"/>
-<text x="968" y="266" text-anchor="middle" dominant-baseline="central" font-family="'Karla', sans-serif" font-size="13" font-weight="700" fill="#FFFFFF">Quiz ready</text>
+<rect x="793" y="242" width="100" height="48" rx="8" fill="#FBEAD1" stroke="#E8A33D" stroke-width="1"/>
+<text x="843" y="266" text-anchor="middle" dominant-baseline="central" font-family="'Karla', sans-serif" font-size="13" font-weight="600" fill="#8A5D1B">Corrector</text>
+</g>
+<line x1="893" y1="266" x2="913" y2="266" stroke="#D4C9AE" stroke-width="1" marker-end="url(#arrow)"/>
+
+<g>
+<rect x="915" y="242" width="123" height="48" rx="8" fill="#8A5D1B"/>
+<text x="976" y="266" text-anchor="middle" dominant-baseline="central" font-family="'Karla', sans-serif" font-size="13" font-weight="700" fill="#FFFFFF">Quiz ready</text>
 </g>
 
 </svg>
