@@ -1,7 +1,7 @@
 {% extends "./base.html" %}
 {% load static %}
 
-{% block title %}Studying {{ topic }} — Marginal{% endblock %}
+{% block title %}Studying {{ study_title }} — Marginal{% endblock %}
 {% block nav_flashcards %}is-active{% endblock %}
 
 {% block extra_css %}
@@ -17,10 +17,10 @@
     <div class="study-header-top">
       <div>
         <span class="eyebrow">Studying</span>
-        <h1 class="study-title">{{ topic }}</h1>
+        <h1 class="study-title">{{ study_title }}</h1>
       </div>
       <div class="study-header-actions">
-        <a href="{% url 'quiz:flashcard_topic' topic=topic %}" class="btn btn-ghost btn-sm" aria-label="Exit study session">
+        <a href="{{ back_url }}" class="btn btn-ghost btn-sm" aria-label="Exit study session">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
             <path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
           </svg>
@@ -77,9 +77,9 @@
       </svg>
     </div>
     <h2>Nice work</h2>
-    <p>You've gone through all {{ cards|length }} flashcards in "{{ topic }}."</p>
+    <p>You've gone through all {{ cards|length }} flashcards in "{{ study_title }}."</p>
     <div class="study-complete-actions">
-      <a href="{% url 'quiz:flashcard_topic' topic=topic %}" class="btn btn-ghost">Back to flashcards</a>
+      <a href="{{ back_url }}" class="btn btn-ghost">Back to flashcards</a>
       <button type="button" class="btn" id="studyAgainBtn">
         Study again
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">

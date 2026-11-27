@@ -1,5 +1,6 @@
 from django.contrib import admin
-from .models import QuizHistory, Quiz, Question, Answer, FlashCard, PilotAccessCode, EmailVerification
+from .models import (QuizHistory, Quiz, Question, Answer, FlashCard, PilotAccessCode,
+                     EmailVerification, FlashcardFolder, FolderTopic)
 
 # Register your models here.
 admin.site.register([
@@ -9,6 +10,8 @@ admin.site.register([
     Answer,
     FlashCard,
 ])
+admin.site.register(FlashcardFolder)
+admin.site.register(FolderTopic)
 
 
 @admin.register(PilotAccessCode)

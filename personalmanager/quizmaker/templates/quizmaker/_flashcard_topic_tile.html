@@ -1,0 +1,27 @@
+{# One topic tile. Expects: row (topic, count, learned, pct, preview), folder (or None) #}
+<div class="card topic-tile fc-tile" data-search="{{ row.topic|lower }}">
+  <a href="{% url 'quiz:flashcard_topic' topic=row.topic %}" class="topic-tile-link" aria-label="Open {{ row.topic }}"></a>
+
+  <div class="topic-tile-top">
+    <span class="topic-tile-name">{{ row.topic }}</span>
+    <button type="button" class="fc-more" data-action="topic-menu"
+            data-topic="{{ row.topic }}"
+            data-folder="{{ folder.pk|default:'' }}"
+            data-study-url="{% url 'quiz:flashcard_study' topic=row.topic %}"
+            data-delete-url="{% url 'quiz:flashcard_topic_delete' topic=row.topic %}"
+            aria-label="Options for {{ row.topic }}">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/>
+      </svg>
+    </button>
+  </div>
+
+  {% if row.preview %}<p class="topic-tile-preview">{{ row.preview }}</p>{% endif %}
+
+  <div class="fc-progress" title="{{ row.learned }} of {{ row.count }} learned">
+    <div class="fc-progress-track" aria-hidden="true">
+      <span class="fc-progress-fill{% if row.pct == 100 %} is-done{% endif %}" style="width: {{ row.pct }}%"></span>
+    </div>
+    <span class="fc-progress-label">{{ row.learned }} of {{ row.count }} learned</span>
+  </div>
+</div>

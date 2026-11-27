@@ -1,14 +1,18 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
+from django.db.models import Count, Max, OuterRef, Q, Subquery
+from django.db.models.functions import Lower
 from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
-from django.views.generic import ListView
 from django.views.generic.edit import CreateView, DeleteView, UpdateView
 
 from ..forms import FlashCardForm
-from ..models import FlashCard, QuizHistory, UserActivity
+from ..models import (
+    FlashCard, FlashcardFolder, FolderTopic, LEARNED_STREAK, QuizHistory, UserActivity,
+)
 
 
 class FlashCardCreate(LoginRequiredMixin, CreateView):
@@ -27,33 +31,83 @@ class FlashCardUpdate(LoginRequiredMixin, UpdateView):
     fields = ["front_text", "hint", "explanation", "topic"]
     template_name = "quizmaker/flashcard_form.html"
 
+    def get_queryset(self):
+        return FlashCard.objects.filter(creator=self.request.user)
+
 
 class FlashCardDelete(LoginRequiredMixin, DeleteView):
     model = FlashCard
     template_name = "quizmaker/flashcard_confirm_delete.html"
 
+    def get_queryset(self):
+        return FlashCard.objects.filter(creator=self.request.user)
+
+
+def get_study_cards(user, topics):
+    """The single place that decides what a study session contains.
+    Today: every card in the given topics. Later (spaced repetition):
+    only the cards that are due."""
+    return FlashCard.objects.filter(creator=user, topic__in=topics).order_by("-created_at")
+
+
+def _pct(part, whole):
+    return round(part / whole * 100) if whole else 0
+
 
 @login_required
 def flash_card_list_view(request):
+    user = request.user
     sort = request.GET.get("sort", "recent")
-    cards = FlashCard.objects.filter(creator=request.user)
 
-    if sort == "topic":
-        cards = cards.order_by('topic', '-created_at')
-    else:
-        cards = cards.order_by('-created_at')
+    newest_front_text = (
+        FlashCard.objects.filter(creator=user, topic=OuterRef("topic"))
+        .order_by("-created_at").values("front_text")[:1]
+    )
+    topic_rows = (
+        FlashCard.objects.filter(creator=user)
+        .values("topic")
+        .annotate(
+            count=Count("id"),
+            learned=Count("id", filter=Q(correct_streak__gte=LEARNED_STREAK)),
+            latest=Max("created_at"),
+            preview=Subquery(newest_front_text),
+        )
+    )
+    topic_rows = list(
+        topic_rows.order_by(Lower("topic")) if sort == "topic" else topic_rows.order_by("-latest")
+    )
 
-    topic_groups = []
-    seen = {}
-    for card in cards:
-        if card.topic not in seen:
-            seen[card.topic] = {"topic": card.topic, "count": 0, "preview": card.front_text}
-            topic_groups.append(seen[card.topic])
-        seen[card.topic]["count"] += 1
+    placements = dict(
+        FolderTopic.objects.filter(user=user).values_list("topic", "folder_id")
+    )
+    folders = list(FlashcardFolder.objects.filter(user=user))
+    folders_by_id = {}
+    for folder in folders:
+        folder.topics = []
+        folder.card_count = 0
+        folder.learned_count = 0
+        folders_by_id[folder.pk] = folder
+
+    unfiled = []
+    for row in topic_rows:
+        row["pct"] = _pct(row["learned"], row["count"])
+        folder = folders_by_id.get(placements.get(row["topic"]))
+        if folder:
+            folder.topics.append(row)
+            folder.card_count += row["count"]
+            folder.learned_count += row["learned"]
+        else:
+            unfiled.append(row)
+
+    for folder in folders:
+        folder.pct = _pct(folder.learned_count, folder.card_count)
 
     return render(request, "quizmaker/flashcard_list.html", {
-        "topic_groups": topic_groups,
+        "folders": folders,
+        "unfiled": unfiled,
         "sort": sort,
+        "total_cards": sum(r["count"] for r in topic_rows),
+        "total_topics": len(topic_rows),
     })
 
 
@@ -123,6 +177,7 @@ def flashcard_topic_delete_view(request, topic):
 
     if request.method == "POST":
         cards.delete()
+        FolderTopic.objects.filter(user=request.user, topic=topic).delete()
         messages.success(request, f"Deleted {count} flashcard{'s' if count != 1 else ''} under \"{topic}.\"")
         return redirect("quiz:flashcard_list")
 
@@ -132,16 +187,41 @@ def flashcard_topic_delete_view(request, topic):
     })
 
 
+def _render_study(request, cards, study_title, back_url):
+    return render(request, "quizmaker/flashcard_study.html", {
+        "cards": cards,
+        "study_title": study_title,
+        "back_url": back_url,
+    })
+
+
 @login_required
 def flashcard_study_view(request, topic):
-    cards = FlashCard.objects.all().filter(creator=request.user, topic=topic).order_by("-created_at")
+    cards = get_study_cards(request.user, [topic])
     if not cards.exists():
         raise Http404("No Flashcards found for this topic")
 
-    return render(request, "quizmaker/flashcard_study.html", {
-        'topic': topic,
-        'cards': cards
-    })
+    return _render_study(
+        request, cards,
+        study_title=topic,
+        back_url=reverse("quiz:flashcard_topic", kwargs={"topic": topic}),
+    )
+
+
+@login_required
+def flashcard_folder_study_view(request, pk):
+    folder = get_object_or_404(FlashcardFolder, pk=pk, user=request.user)
+    topics = list(folder.topic_placements.values_list("topic", flat=True))
+    cards = get_study_cards(request.user, topics)
+    if not cards.exists():
+        messages.info(request, f'"{folder.name}" has no flashcards yet. Move a topic into it first.')
+        return redirect("quiz:flashcard_list")
+
+    return _render_study(
+        request, cards,
+        study_title=folder.name,
+        back_url=reverse("quiz:flashcard_list"),
+    )
 
 
 @login_required

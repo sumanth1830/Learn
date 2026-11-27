@@ -27,8 +27,18 @@
           Marginal
         </a>
 
-        <div class="header-right">
-          <nav class="site-nav">
+        <button type="button" class="nav-toggle" id="navToggle"
+                aria-expanded="false" aria-controls="siteMenu" aria-label="Open menu">
+          <svg class="nav-toggle-open" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+          <svg class="nav-toggle-close" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </button>
+
+        <div class="header-right" id="siteMenu">
+          <nav class="site-nav" aria-label="Main">
             <a href="{% url 'quiz:home' %}" class="{% block nav_home %}{% endblock %}">Home</a>
             <a href="{% url 'quiz:dashboard' %}" class="{% block nav_dashboard %}{% endblock %}">How it works</a>
             <a href="{% url 'quiz:pdf_split' %}" class="{% block nav_split %}{% endblock %}">Split PDF</a>
@@ -87,7 +97,8 @@
       </div>
     </footer>
   </div>
-    <div class="toast-stack" id="toastStack" aria-live="polite" aria-atomic="false">
+
+  <div class="toast-stack" id="toastStack" aria-live="polite" aria-atomic="false">
     {% for message in messages %}
     <div class="toast toast-{{ message.tags|default:'info' }}" role="{% if message.level >= 40 %}alert{% else %}status{% endif %}">
       <span class="toast-text">{{ message }}</span>
@@ -100,6 +111,52 @@
     {% endfor %}
   </div>
 
+  {# ---- Header: mobile menu + Study dropdown ---- #}
+  <script>
+    (function () {
+      var header = document.querySelector('.site-header');
+      var toggle = document.getElementById('navToggle');
+      var dropdown = header.querySelector('.nav-dropdown');
+      var mobile = window.matchMedia('(max-width: 820px)');
+
+      function isOpen() { return header.classList.contains('is-menu-open'); }
+
+      function setOpen(open) {
+        header.classList.toggle('is-menu-open', open);
+        toggle.setAttribute('aria-expanded', String(open));
+        toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+        // In the mobile panel the Study links are always shown expanded
+        if (dropdown && mobile.matches) dropdown.open = open;
+      }
+
+      toggle.addEventListener('click', function () { setOpen(!isOpen()); });
+
+      document.addEventListener('keydown', function (e) {
+        if (e.key !== 'Escape') return;
+        if (isOpen()) {
+          setOpen(false);
+          toggle.focus();
+        } else if (dropdown && dropdown.open) {
+          dropdown.open = false;
+        }
+      });
+
+      document.addEventListener('click', function (e) {
+        // Mobile: tap outside the panel closes it
+        if (isOpen() && !header.contains(e.target)) setOpen(false);
+        // Desktop: click outside the Study dropdown closes it
+        if (!mobile.matches && dropdown && dropdown.open && !dropdown.contains(e.target)) dropdown.open = false;
+      });
+
+      // Rotating a tablet / resizing to desktop: reset to the normal nav
+      mobile.addEventListener('change', function () {
+        setOpen(false);
+        if (dropdown) dropdown.open = false;
+      });
+    })();
+  </script>
+
+  {# ---- Toasts ---- #}
   <script>
     (function () {
       var stack = document.getElementById('toastStack');

@@ -1,7 +1,7 @@
 from .base import TimeStampedModel
 from .quiz import Quiz, Question, Answer
 from .history import QuizHistory, QuizAttemptAnswer
-from .flashcard import FlashCard
+from .flashcard import FlashCard, FlashcardFolder, FolderTopic, LEARNED_STREAK
 from .access import PilotAccessCode, EmailVerification
 from .generation import (
     QuizAggregateMetrics, QuizGenerationLog, SourceText, QuizNodeCost,
@@ -17,7 +17,7 @@ __all__ = [
     "TimeStampedModel",
     "Quiz", "Question", "Answer",
     "QuizHistory", "QuizAttemptAnswer",
-    "FlashCard",
+    "FlashCard", "FlashcardFolder", "FolderTopic", "LEARNED_STREAK",
     "PilotAccessCode", "EmailVerification",
     "QuizAggregateMetrics", "QuizGenerationLog", "SourceText", "QuizNodeCost",
     "QuizReview", "QuizFlag", "QuizTrace",
