@@ -2,6 +2,10 @@ from django.urls import include, path
 from . import views
 from django.contrib.auth import views as auth_views
 from django.urls import reverse_lazy
+from .features import feature_required
+
+digest = feature_required("news_digest")
+preview = feature_required("topics_preview")
 
 # app's namespace
 app_name="quiz"
@@ -32,19 +36,18 @@ urlpatterns = [
     path("quiz/<int:pk>/create-flashcards", views.create_flashcards_from_quiz, name="create_flashcards_from_quiz"),
     path("quizzes/", views.quizzes_view, name="quizzes"),
 
-    # News Ingestion
-    path("current-affairs/", views.current_affairs_digest_view, name="current_affairs"),
-    path("current-affairs/articles/", views.current_affairs_articles_view, name="current_affairs_articles"),
-    path("current-affairs/<str:date>/generate-quiz/", views.generate_digest_quiz_view, name="generate_digest_quiz"),
+    # News Ingestion (retired - see settings.FEATURES)
+    path("current-affairs/", digest(views.current_affairs_digest_view), name="current_affairs"),
+    path("current-affairs/articles/", digest(views.current_affairs_articles_view), name="current_affairs_articles"),
+    path("current-affairs/<str:date>/generate-quiz/", digest(views.generate_digest_quiz_view), name="generate_digest_quiz"),
 
+    # Topic Brief (retired - see settings.FEATURES)
+    path("topics-preview/", preview(views.topics_preview_list_view), name="topics_preview_list"),
+    path("topics-preview/<int:pk>/", preview(views.topics_preview_detail_view), name="topics_preview_detail"),
+    path("topics-preview/generate/", preview(views.generate_topics_preview_view), name="generate_topics_preview"),
+    path("topics-preview/<int:pk>/rate/", preview(views.rate_topics_preview_view), name="rate_topics_preview"),
 
-    # Topic Brief
-    path("topics-preview/", views.topics_preview_list_view, name="topics_preview_list"),
-    path("topics-preview/<int:pk>/", views.topics_preview_detail_view, name="topics_preview_detail"),
-    path("topics-preview/generate/", views.generate_topics_preview_view, name="generate_topics_preview"),
-    path("topics-preview/<int:pk>/rate/", views.rate_topics_preview_view, name="rate_topics_preview"),
     # Login
-
     # path("logout/", views.logout_view, name="logout"),
     path("signup/", views.SignUp.as_view(), name="signup"),
     path("profile/", views.profile_view, name="profile"),

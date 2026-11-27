@@ -91,10 +91,6 @@
 .pilot-note .eyebrow { display: block; margin-bottom: 8px; }
 .pilot-note p { font-size: var(--step--1); color: var(--color-ink-soft); }
 
-/* Breathing room when a flash message sits directly above a form card */
-.container:has(> .page-message) + .container > .form-card {
-  margin-top: 24px;
-}
 
 @media (max-width: 480px) {
   .form-card { padding: 28px 22px; }

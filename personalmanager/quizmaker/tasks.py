@@ -17,6 +17,7 @@ from quizmaker.pib_ingestion import poll_pib_feed
 from quizmaker.rag_chunking import save_chunks_for_source_text
 from .digest_tasks import generate_daily_digest_task, retry_daily_digest_task
 from .topics_preview_tasks import generate_topics_preview_task
+from django.conf import settings
 
 
 GUARDRAIL_USER_MESSAGES = {
@@ -404,14 +405,15 @@ def generate_quiz_task(quiz_id, file_key):
 
         source_text = extract_text_from_pdf(local_path)
         SourceText.objects.create(quiz=quiz, source_text=source_text)
-        try:
-            save_chunks_for_source_text(
-                source_text=SourceText.objects.get(quiz=quiz),
-                user=quiz.creator,
-                topic_name=quiz.quiz_topic,
-            )
-        except Exception as e:
-            print(f"[quiz {quiz_id}] chunking/embedding failed, continuing anyway: {e}")
+        if settings.FEATURES["topics_preview"]:
+            try:
+                save_chunks_for_source_text(
+                    source_text=SourceText.objects.get(quiz=quiz),
+                    user=quiz.creator,
+                    topic_name=quiz.quiz_topic,
+                )
+            except Exception as e:
+                print(f"[quiz {quiz_id}] chunking/embedding failed, continuing anyway: {e}")
 
     except Exception as e:
         quiz.status = "FAILED_API_ERROR"

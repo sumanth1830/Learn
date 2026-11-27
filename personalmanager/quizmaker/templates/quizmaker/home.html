@@ -118,7 +118,8 @@
   </div>
 </section>
 
-  <section class="digest-feature">
+  {% if features.news_digest %}
+    <section class="digest-feature">
     <div class="digest-feature-copy">
       <span class="eyebrow">New</span>
       <h2>A daily briefing, straight from PIB</h2>
@@ -150,8 +151,10 @@
       </div>
     </div>
   </section>
+  {% endif %}
 
-  <section class="digest-feature">
+  {% if features.topics_preview %}
+    <section class="digest-feature">
     <div class="digest-feature-copy">
       <span class="eyebrow">New</span>
       <h2>Know exactly what to review</h2>
@@ -177,6 +180,7 @@
       </div>
     </div>
   </section>
+  {% endif %}
 
   <section class="cta-band">
     <h2>Ready to find your gaps?</h2>

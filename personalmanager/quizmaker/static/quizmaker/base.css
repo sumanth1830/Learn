@@ -188,22 +188,88 @@ h3 { font-size: var(--step-1); }
 .link-quiet:focus-visible { color: var(--color-primary-dark); border-color: var(--color-primary); }
 
 /* Django messages framework output */
-.page-message {
-  padding: 12px 18px;
-  border-radius: var(--radius-sm);
+/* ---- Toasts --------------------------------------------------------- */
+.toast-stack {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(380px, calc(100vw - 40px));
+  pointer-events: none; /* the stack itself never blocks clicks */
+}
+
+.toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 12px 12px 16px;
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--color-border-strong);
+  border-left-width: 4px;
+  background: var(--color-bg-card-raised);
+  color: var(--color-ink);
+  box-shadow: var(--shadow-card-hover);
   font-size: var(--step--1);
   font-weight: 600;
-  margin-top: 20px;
+  line-height: 1.45;
+  animation: toast-in 0.25s var(--ease) both;
 }
 
-.page-message-success {
+.toast-success {
   background: var(--color-primary-soft);
+  border-color: var(--color-primary);
   color: var(--color-primary-dark);
 }
+.toast-warning {
+  background: var(--color-accent-soft);
+  border-color: var(--color-accent);
+  color: var(--color-accent-dark);
+}
+.toast-error {
+  background: var(--color-error-soft);
+  border-color: var(--color-error);
+  color: #8E3027; /* darker than --color-error so the text stays readable */
+}
+.toast-info,
+.toast-debug {
+  background: var(--color-ink);
+  border-color: var(--color-ink);
+  color: var(--color-bg-card);
+}
 
-.page-message-error { background: var(--color-error-soft); color: var(--color-error); }
-.page-message-warning { background: var(--color-accent-soft); color: var(--color-accent-dark); }
-.page-message-info { background: var(--color-border); color: var(--color-ink-soft); }
+/* Close button inherits each toast's colour */
+.toast-success .toast-close,
+.toast-warning .toast-close,
+.toast-error .toast-close,
+.toast-info .toast-close,
+.toast-debug .toast-close { color: inherit; opacity: 0.65; }
+.toast .toast-close:hover { opacity: 1; background: rgba(0, 0, 0, 0.08); }
+.toast-info .toast-close:hover,
+.toast-debug .toast-close:hover { background: rgba(255, 255, 255, 0.15); }
+
+.toast-text { flex: 1; padding-top: 2px; }
+
+.toast-close {
+  appearance: none;
+  border: none;
+  background: none;
+  color: var(--color-ink-faint);
+  cursor: pointer;
+  padding: 6px;
+  margin: -2px -2px 0 0;
+  border-radius: var(--radius-sm);
+  display: inline-flex;
+}
+.toast-close:hover { color: var(--color-ink); background: var(--color-bg); }
+
+.toast.is-leaving { animation: toast-out 0.2s var(--ease) both; }
+
+@keyframes toast-in  { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes toast-out { to   { opacity: 0; transform: translateY(8px); } }
 
 button.link-quiet {
   appearance: none;
@@ -666,3 +732,11 @@ textarea:focus-visible,
 /* Close the dropdown when clicking anywhere outside it - a tiny bit of
    JS is unavoidable for this specific behavior since <details> alone
    doesn't support click-outside-to-close. */
+
+@media (max-width: 600px) {
+  .toast-stack { right: 12px; left: 12px; bottom: 12px; width: auto; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast, .toast.is-leaving { animation: none; }
+}

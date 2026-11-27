@@ -15,6 +15,9 @@ from dotenv import load_dotenv
 import mimetypes
 
 load_dotenv()
+
+def env_flag(name, default=False):
+    return os.getenv(name, str(default)).strip().lower() in ("1", "true", "yes")
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -58,6 +61,12 @@ INSTALLED_APPS = [
     "django.contrib.postgres",
 ]
 
+# Retired features - off unless explicitly re-enabled via env vars
+FEATURES = {
+    "news_digest": env_flag("FEATURE_NEWS_DIGEST"),
+    "topics_preview": env_flag("FEATURE_TOPICS_PREVIEW"),
+}
+
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
@@ -85,6 +94,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "quizmaker.features.features",
             ],
         },
     },
