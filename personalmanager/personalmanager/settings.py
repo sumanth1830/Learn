@@ -69,6 +69,13 @@ FEATURES = {
 
 QUIZ_DAILY_LIMIT = int(os.getenv("QUIZ_DAILY_LIMIT", "3"))
 
+# Umami analytics - only active when both values are set (i.e. on Railway)
+UMAMI = {
+    "script_url": os.getenv("UMAMI_SCRIPT_URL", ""),
+    "website_id": os.getenv("UMAMI_WEBSITE_ID", ""),
+    "domains": os.getenv("UMAMI_DOMAINS", ""),
+}
+
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
@@ -97,6 +104,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "quizmaker.features.features",
+                "quizmaker.features.analytics",
             ],
         },
     },

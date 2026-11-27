@@ -25,3 +25,7 @@ def feature_required(name):
 def features(request):
     """Context processor: exposes {{ features.news_digest }} etc. to templates."""
     return {"features": settings.FEATURES}
+
+def analytics(request):
+    """Context processor: Umami settings for base.html."""
+    return {"analytics": settings.UMAMI}

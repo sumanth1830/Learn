@@ -11,6 +11,23 @@
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Karla:wght@400;500;700;800&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="{% static 'quizmaker/base.css' %}">
+    {% if analytics.script_url and analytics.website_id and not user.is_superuser %}
+  <script>
+    // Strip one-time tokens from URLs before they reach the analytics database
+    window.marginalBeforeSend = function (type, payload) {
+      if (payload && typeof payload.url === 'string') {
+        payload.url = payload.url
+          .replace(/\/account\/verify\/[^\/]+\/[^\/]+\/?/, '/account/verify/:token/')
+          .replace(/\/account\/reset\/[^\/]+\/[^\/]+\/?/, '/account/reset/:token/');
+      }
+      return payload;
+    };
+  </script>
+  <script defer src="{{ analytics.script_url }}"
+          data-website-id="{{ analytics.website_id }}"
+          {% if analytics.domains %}data-domains="{{ analytics.domains }}"{% endif %}
+          data-before-send="marginalBeforeSend"></script>
+  {% endif %}
   {% block extra_css %}{% endblock %}
 </head>
 <body>
