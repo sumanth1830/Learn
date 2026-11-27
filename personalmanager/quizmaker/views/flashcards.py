@@ -11,8 +11,18 @@ from django.views.generic.edit import CreateView, DeleteView, UpdateView
 
 from ..forms import FlashCardForm
 from ..models import (
-    FlashCard, FlashcardFolder, FolderTopic, LEARNED_STREAK, QuizHistory, UserActivity,
+    FlashCard, FlashcardFolder, FlashcardReview, FolderTopic, LEARNED_STREAK,
+    QuizHistory, UserActivity,
 )
+
+# Rating buttons on the study screen, rendered in this order. Swipe left = first,
+# swipe right = last. Moving to spaced repetition later (Again / Hard / Good /
+# Easy) means extending this list and the scheduling in the review view.
+FLASHCARD_RATINGS = [
+    {"value": "learning", "label": "Still learning", "tone": "learning", "key": "←", "shortcut": "1"},
+    {"value": "mastered", "label": "Got it", "tone": "mastered", "key": "→", "shortcut": "2"},
+]
+VALID_RATINGS = {r["value"] for r in FLASHCARD_RATINGS}
 
 
 class FlashCardCreate(LoginRequiredMixin, CreateView):
@@ -192,6 +202,7 @@ def _render_study(request, cards, study_title, back_url):
         "cards": cards,
         "study_title": study_title,
         "back_url": back_url,
+        "ratings": FLASHCARD_RATINGS,
     })
 
 
@@ -230,7 +241,13 @@ def flashcard_review_submit_view(request, pk):
     if request.method != "POST":
         return JsonResponse({"error": "Invalid request."}, status=405)
 
-    rating = request.POST.get("rating")  # "learning" or "mastered"
+    rating = request.POST.get("rating")
+    if rating not in VALID_RATINGS:
+        return JsonResponse({"error": "Unknown rating."}, status=400)
+
+    # Every review is kept - spaced-repetition schedulers (e.g. FSRS) can
+    # later be tuned per user from this history.
+    FlashcardReview.objects.create(user=request.user, flashcard=flashcard, rating=rating)
 
     flashcard.last_reviewed_at = timezone.now()
     if rating == "mastered":
@@ -244,3 +261,5 @@ def flashcard_review_submit_view(request, pk):
     )
 
     return JsonResponse({"success": True})
+
+

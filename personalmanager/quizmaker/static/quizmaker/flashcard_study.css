@@ -3,35 +3,76 @@
    ========================================================================== */
 
 .study-shell {
-  max-width: 560px;
+  max-width: 600px;
   margin-inline: auto;
+  padding-top: 28px;
+  padding-bottom: 32px;
+  display: flex;
+  flex-direction: column;
 }
 
-.study-header { margin-bottom: 28px; }
+.study-shell [hidden] { display: none !important; }
+
+/* Show the right instructions for touch vs mouse/keyboard */
+.study-only-touch { display: none; }
+@media (hover: none) and (pointer: coarse) {
+  .study-only-touch { display: inline; }
+  .study-only-pointer { display: none !important; }
+}
+
+kbd {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  border: 1px solid var(--color-border-strong);
+  border-bottom-width: 2px;
+  background: var(--color-bg-card-raised);
+  color: var(--color-ink-soft);
+  vertical-align: middle;
+}
+
+/* ---- Header ------------------------------------------------------------- */
+.study-header { margin-bottom: 20px; }
 
 .study-header-top {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 14px;
+  gap: 14px;
+  margin-bottom: 16px;
 }
 
-.study-header-actions a[aria-label="Exit study session"]:hover {
-  border-color: var(--color-error);
-  color: var(--color-error);
+.study-heading { flex: 1; min-width: 0; text-align: center; }
+.study-heading .eyebrow { display: block; margin-bottom: 4px; }
+.study-title {
+  font-size: var(--step-2);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
 }
 
-.study-title { font-size: var(--step-2); }
+.study-icon-btn {
+  appearance: none;
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-bg-card);
+  color: var(--color-ink-soft);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  text-decoration: none;
+  transition: border-color 0.15s var(--ease), color 0.15s var(--ease);
+}
+.study-icon-btn:hover { border-color: var(--color-primary); color: var(--color-primary-dark); }
+.study-exit:hover { border-color: var(--color-error); color: var(--color-error); }
 
 .study-progress-row {
   display: flex;
-  align-items: center;
   justify-content: space-between;
   margin-bottom: 8px;
-}
-
-.study-progress-label {
   font-family: var(--font-mono);
   font-size: 12px;
   color: var(--color-ink-faint);
@@ -43,31 +84,40 @@
   background: var(--color-border);
   overflow: hidden;
 }
-
 .study-progress-fill {
   height: 100%;
-  background: var(--color-primary);
-  border-radius: 999px;
   width: 0%;
+  border-radius: 999px;
+  background: var(--color-primary);
   transition: width 0.35s var(--ease);
 }
 
-/* Card stage */
-.study-card {
-  display: none;
+/* ---- Card stage --------------------------------------------------------- */
+.study-stage {
+  display: flex;
+  min-height: 380px;
 }
 
-.study-card.is-active { display: block; }
+.study-card { display: none; flex: 1; }
+.study-card.is-active { display: flex; }
 
-/* Cross-fade instead of a 3D flip - a 3D transform context
-   (perspective/preserve-3d/backface-visibility) was interfering with
-   native mouse-wheel scrolling on long content, so it's removed
-   entirely rather than worked around. */
+/* Cross-fade, not a 3D flip: a 3D transform context interferes with
+   native scrolling of long explanations. */
 .study-flip-inner {
   position: relative;
-  min-height: 340px;
+  flex: 1;
   cursor: pointer;
+  touch-action: pan-y;          /* vertical scroll stays native; horizontal = swipe */
+  user-select: none;
+  -webkit-user-select: none;
+  transition: transform 0.22s var(--ease), opacity 0.22s var(--ease);
+  border-radius: var(--radius-lg);
 }
+.study-flip-inner.is-dragging { transition: none; }
+.study-flip-inner:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 4px; }
+
+.study-flip-inner.is-leaving-right { transform: translateX(120%) rotate(12deg); opacity: 0; }
+.study-flip-inner.is-leaving-left  { transform: translateX(-120%) rotate(-12deg); opacity: 0; }
 
 .study-face {
   position: absolute;
@@ -76,13 +126,15 @@
   border: 1px solid var(--color-border);
   background: var(--color-bg-card);
   box-shadow: var(--shadow-card);
-  padding: 40px 36px;
+  padding: 36px 32px;
   display: flex;
   flex-direction: column;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   opacity: 0;
   visibility: hidden;
-  transition: opacity 0.25s var(--ease);
   pointer-events: none;
+  transition: opacity 0.2s var(--ease);
 }
 
 .study-flip-inner:not(.is-flipped) .study-face-front,
@@ -92,30 +144,50 @@
   pointer-events: auto;
 }
 
+/* Front */
 .study-face-front {
   align-items: center;
-  justify-content: flex-start;
+  justify-content: center;
   text-align: center;
-  overflow-y: auto;
-  padding-top: 50px;
+  gap: 18px;
 }
-
 .study-front-text {
   font-family: var(--font-display);
   font-weight: 600;
-  font-size: var(--step-1);
+  font-size: var(--step-2);
   line-height: 1.35;
-  margin-bottom: 16px;
+  overflow-wrap: anywhere;
 }
 
-.study-hint {
+.study-hint-toggle {
+  appearance: none;
+  border: 1px dashed var(--color-border-strong);
+  background: none;
+  color: var(--color-ink-soft);
+  font: inherit;
   font-size: var(--step--1);
-  color: var(--color-ink-faint);
+  font-weight: 600;
+  padding: 8px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.study-hint-toggle:hover { border-color: var(--color-accent); color: var(--color-accent-dark); }
+
+.study-hint {
+  max-width: 44ch;
+  font-size: var(--step--1);
+  color: var(--color-accent-dark);
+  background: var(--color-accent-soft);
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
   font-style: italic;
-  margin-bottom: 20px;
 }
 
 .study-flip-cue {
+  margin-top: 8px;
   font-family: var(--font-mono);
   font-size: 11px;
   letter-spacing: 0.06em;
@@ -123,81 +195,133 @@
   color: var(--color-ink-faint);
 }
 
+/* Back */
 .study-face-back {
   background: var(--color-primary-soft);
   border-color: var(--color-primary);
 }
-
+.study-back-question {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--step-0);
+  color: var(--color-ink-soft);
+  line-height: 1.4;
+  padding-bottom: 14px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid rgba(75, 117, 102, 0.25);
+}
 .study-back-label {
   font-family: var(--font-mono);
   font-size: 10px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--color-primary-dark);
-  margin-bottom: 10px;
+  margin-bottom: 8px;
 }
-
 .study-explanation {
   font-size: var(--step-0);
-  line-height: 1.6;
+  line-height: 1.65;
   color: var(--color-ink);
-  overflow-y: auto;
   flex: 1;
 }
-
-.study-rate-row {
-  display: flex;
-  gap: 12px;
-  margin-top: 20px;
-  padding-top: 20px;
-  border-top: 1px solid rgba(75, 117, 102, 0.25);
+.study-swipe-cue {
+  margin-top: 16px;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--color-primary-dark);
+  opacity: 0.75;
 }
 
-/* Buttons sit on the flipped face — stop the card's own click-to-flip
-   handler from firing when the user means to hit a rating button */
-.study-rate-row button { position: relative; z-index: 2; }
+/* Swipe labels: fade in as the card is dragged */
+.study-swipe-label {
+  position: absolute;
+  top: 20px;
+  z-index: 3;
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  font-weight: 800;
+  font-size: var(--step--1);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border: 2px solid currentColor;
+  background: var(--color-bg-card-raised);
+  opacity: 0;
+  transition: opacity 0.12s var(--ease);
+  pointer-events: none;
+}
+.study-swipe-label.is-left  { right: 20px; color: var(--color-accent-dark); transform: rotate(8deg); }
+.study-swipe-label.is-right { left: 20px;  color: var(--color-primary-dark); transform: rotate(-8deg); }
+.study-flip-inner[data-swipe="left"]  .study-swipe-label.is-left,
+.study-flip-inner[data-swipe="right"] .study-swipe-label.is-right { opacity: 1; }
+
+/* ---- Action bar --------------------------------------------------------- */
+.study-actions {
+  margin-top: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.study-reveal-btn { min-height: 52px; gap: 10px; }
+.study-reveal-btn kbd { background: rgba(255, 255, 255, 0.2); color: inherit; border-color: rgba(255, 255, 255, 0.4); }
+
+.study-rate-row { display: flex; gap: 12px; }
 
 .study-rate-btn {
   flex: 1;
+  min-height: 52px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  padding: 13px 16px;
+  gap: 10px;
+  padding: 12px 16px;
   border-radius: var(--radius-sm);
+  font: inherit;
   font-weight: 700;
-  font-size: var(--step--1);
+  font-size: var(--step-0);
   cursor: pointer;
   border: 1.5px solid transparent;
-  transition: transform 0.1s var(--ease), background 0.15s var(--ease);
+  transition: transform 0.1s var(--ease), background 0.15s var(--ease), border-color 0.15s var(--ease);
 }
-
 .study-rate-btn:active { transform: translateY(1px); }
 
 .study-rate-btn.is-learning {
-  background: var(--color-bg-card-raised);
-  border-color: var(--color-border-strong);
-  color: var(--color-ink);
+  background: var(--color-accent-soft);
+  border-color: var(--color-accent);
+  color: var(--color-accent-dark);
 }
-
-.study-rate-btn.is-learning:hover { border-color: var(--color-accent); }
+.study-rate-btn.is-learning:hover { background: #F8DDB5; }
 
 .study-rate-btn.is-mastered {
   background: var(--color-primary);
   color: var(--color-bg-card-raised);
 }
-
 .study-rate-btn.is-mastered:hover { background: var(--color-primary-dark); }
 
-/* Completion state */
-.study-complete {
-  text-align: center;
-  padding: 56px 36px;
+.study-rate-key {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  opacity: 0.7;
 }
 
+.study-shortcuts {
+  text-align: center;
+  font-size: 12px;
+  color: var(--color-ink-faint);
+  margin: 4px 0 0;
+}
+.study-shortcuts kbd { margin: 0 1px; }
+
+/* ---- Completion --------------------------------------------------------- */
+.study-complete {
+  text-align: center;
+  padding: 48px 32px;
+}
 .study-complete-icon {
-  width: 48px;
-  height: 48px;
+  width: 52px;
+  height: 52px;
   margin: 0 auto 18px;
   border-radius: 14px;
   background: var(--color-primary-soft);
@@ -206,9 +330,26 @@
   align-items: center;
   justify-content: center;
 }
-
 .study-complete h2 { margin-bottom: 8px; }
-.study-complete p { color: var(--color-ink-soft); margin-bottom: 28px; }
+.study-complete p { color: var(--color-ink-soft); margin-bottom: 24px; }
+
+.study-complete-stats {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  margin-bottom: 28px;
+}
+.study-complete-stats div {
+  flex: 0 1 160px;
+  padding: 14px;
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.study-complete-stats strong { font-family: var(--font-display); font-size: var(--step-3); }
+.study-complete-stats span { font-size: var(--step--1); color: var(--color-ink-soft); }
 
 .study-complete-actions {
   display: flex;
@@ -217,6 +358,35 @@
   flex-wrap: wrap;
 }
 
-@media (max-width: 560px) {
-  .study-face { padding: 28px 24px; }
+/* ---- Mobile: card fills the screen, buttons in the thumb zone ----------- */
+@media (max-width: 600px) {
+  .study-shell {
+    padding-top: 16px;
+    padding-bottom: 0;
+    /* header ~71px; dvh handles mobile browser toolbars */
+    min-height: calc(100dvh - 71px);
+  }
+  .study-header { margin-bottom: 14px; }
+  .study-header-top { margin-bottom: 12px; }
+  .study-title { font-size: var(--step-1); }
+
+  .study-stage { flex: 1; min-height: 300px; }
+  .study-face { padding: 26px 22px; }
+  .study-front-text { font-size: var(--step-1); }
+
+  .study-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    margin: 14px -24px 0;
+    padding: 12px 24px calc(14px + env(safe-area-inset-bottom));
+    background: linear-gradient(to bottom, rgba(246, 241, 228, 0), var(--color-bg) 30%);
+  }
+  .study-rate-btn { font-size: var(--step--1); padding: 12px 10px; }
+
+  .study-complete { padding: 36px 22px; margin-bottom: 24px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .study-flip-inner, .study-face, .study-progress-fill { transition: none; }
 }

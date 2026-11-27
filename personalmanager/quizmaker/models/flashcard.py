@@ -67,3 +67,17 @@ class FolderTopic(TimeStampedModel):
 
     def __str__(self):
         return f"{self.topic} → {self.folder.name}"
+
+
+class FlashcardReview(TimeStampedModel):
+    """One row per rating in a study session (created_at = when). Kept so a
+    spaced-repetition scheduler can later learn from each user's history."""
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="flashcard_reviews")
+    flashcard = models.ForeignKey(FlashCard, on_delete=models.CASCADE, related_name="reviews")
+    rating = models.CharField(max_length=20)
+
+    class Meta:
+        indexes = [models.Index(fields=["user", "created_at"])]
+
+    def __str__(self):
+        return f"{self.flashcard} - {self.rating}"

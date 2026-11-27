@@ -32,6 +32,7 @@ urlpatterns = [
     path("flashcards/topic/<path:topic>/study", views.flashcard_study_view, name="flashcard_study"),
     path("flashcards/topic/<path:topic>/", views.flashcard_topic_detail_view, name="flashcard_topic"),
     path("flashcards/folders/<int:pk>/study/", views.flashcard_folder_study_view, name="flashcard_folder_study"),
+    path("flashcard/<int:pk>/review/", views.flashcard_review_submit_view, name="flashcard_review_submit"),
 
     path("flashcards/folders/create/", views.folder_create_view, name="flashcard_folder_create"),
     path("flashcards/folders/<int:pk>/rename/", views.folder_rename_view, name="flashcard_folder_rename"),

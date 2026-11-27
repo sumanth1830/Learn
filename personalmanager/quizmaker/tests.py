@@ -5,6 +5,7 @@ from django.contrib.auth.models import User
 from django.test import TestCase
 from django.urls import reverse
 
+from models import FlashcardReview
 from .models import EmailVerification, FlashCard, FlashcardFolder, FolderTopic
 
 
@@ -125,3 +126,23 @@ class FlashcardFolderTests(TestCase):
         bobs = FlashcardFolder.objects.create(user=self.bob, name="Bob's")
         res = self.client.get(reverse("quiz:flashcard_folder_study", kwargs={"pk": bobs.pk}))
         self.assertEqual(res.status_code, 404)
+
+
+    def test_review_is_logged_and_updates_streak(self):
+        card = FlashCard.objects.filter(creator=self.alice).first()
+        url = reverse("quiz:flashcard_review_submit", kwargs={"pk": card.pk})
+        self.assertEqual(self.client.post(url, {"rating": "mastered"}).status_code, 200)
+        card.refresh_from_db()
+        self.assertEqual(card.correct_streak, 1)
+        self.assertEqual(FlashcardReview.objects.filter(flashcard=card, rating="mastered").count(), 1)
+
+    def test_review_rejects_unknown_rating(self):
+        card = FlashCard.objects.filter(creator=self.alice).first()
+        url = reverse("quiz:flashcard_review_submit", kwargs={"pk": card.pk})
+        self.assertEqual(self.client.post(url, {"rating": "easy"}).status_code, 400)
+        self.assertFalse(FlashcardReview.objects.exists())
+
+    def test_cannot_review_another_users_card(self):
+        bobs_card = make_card(self.bob, "Bob topic")
+        url = reverse("quiz:flashcard_review_submit", kwargs={"pk": bobs_card.pk})
+        self.assertEqual(self.client.post(url, {"rating": "mastered"}).status_code, 404)
