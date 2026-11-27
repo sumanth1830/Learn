@@ -5,7 +5,7 @@ from django.contrib.auth.models import User
 from django.test import TestCase
 from django.urls import reverse
 
-from models import FlashcardReview
+from .models import FlashcardReview
 from .models import EmailVerification, FlashCard, FlashcardFolder, FolderTopic
 
 
@@ -13,6 +13,34 @@ def make_card(user, topic, text="Q"):
     return FlashCard.objects.create(
         creator=user, topic=topic, front_text=f"{text} {topic}", explanation="E"
     )
+
+from types import SimpleNamespace
+from agentic_app.agents.agent_nodes import guardrail_agent, non_latin_ratio
+
+
+class EnglishOnlyGuardrailTests(TestCase):
+    def state(self, source, description="", tips=""):
+        return {
+            "source_text": source,
+            "quiz_details": SimpleNamespace(description=description, tips_for_quiz_creation=tips),
+        }
+
+    def test_ratio(self):
+        self.assertEqual(non_latin_ratio("The Constitution of India"), 0.0)
+        self.assertEqual(non_latin_ratio("भारत का संविधान"), 1.0)
+        self.assertEqual(non_latin_ratio("12345 !!!"), 0.0)             # no letters
+        self.assertEqual(non_latin_ratio("Café, naïve, señor"), 0.0)    # accents are Latin
+        self.assertLess(non_latin_ratio("Angular velocity ω = Δθ / Δt in radians"), 0.15)
+
+    def test_blocks_non_latin_source_without_any_api_call(self):
+        result = guardrail_agent(self.state("भारत का संविधान " * 50))
+        self.assertFalse(result["guardrail_passed"])
+        self.assertEqual(result["guardrail_category"], "non_english")
+        self.assertEqual(result["end_reason"], "guardrail_blocked")
+
+    def test_blocks_non_latin_instructions(self):
+        result = guardrail_agent(self.state("Fundamental rights " * 50, tips="कठिन प्रश्न बनाओ"))
+        self.assertEqual(result["guardrail_category"], "non_english")
 
 
 class FlashcardFolderTests(TestCase):
@@ -146,3 +174,5 @@ class FlashcardFolderTests(TestCase):
         bobs_card = make_card(self.bob, "Bob topic")
         url = reverse("quiz:flashcard_review_submit", kwargs={"pk": bobs_card.pk})
         self.assertEqual(self.client.post(url, {"rating": "mastered"}).status_code, 404)
+
+

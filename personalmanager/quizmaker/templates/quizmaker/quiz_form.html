@@ -83,14 +83,18 @@
           </svg>
         </button>
       </div>
-      <span class="field-hint">Used to generate your questions — not stored after processing.</span>
+      <span class="field-hint">
+        Your PDF file is deleted once its text has been read. The extracted text is saved
+        with your quiz in our database, so we can generate, check and retry your questions.
+        Please don't upload documents containing personal or confidential information.
+      </span>
     </div>
     <div class="split-pdf-callout">
       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
         <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.4"/>
         <path d="M12 8v5M12 16h.01" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
       </svg>
-      <span>Document longer than 15 pages? <a href="{% url 'quiz:pdf_split' %}">Split it into chapters first</a>.</span>
+      <span>Document longer than 20 pages? <a href="{% url 'quiz:pdf_split' %}">Split it into chapters first</a>.</span>
     </div>
     <hr class="form-divider">
 

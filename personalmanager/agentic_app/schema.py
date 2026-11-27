@@ -63,7 +63,7 @@ class GuardrailCheck(BaseModel):
     reason: str
     category: Literal[
         "passed", "profanity", "injection", "off_topic",
-        "manipulative", "inappropriate_source"
+        "manipulative", "inappropriate_source", "non_english"
     ]
 
 class CorrectedQuestion(BaseModel):

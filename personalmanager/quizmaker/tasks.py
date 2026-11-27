@@ -28,6 +28,7 @@ GUARDRAIL_USER_MESSAGES = {
     "off_topic": "Your instructions included something unrelated to creating a quiz. Please revise and try again.",
     "profanity": "Your request couldn't be processed as written. Please revise and try again.",
     "inappropriate_source": "The uploaded document doesn't look like educational material we can build a quiz from. Please try a different file.",
+    "non_english": "Marginal currently supports English material only. Please upload a document in English and write any instructions in English.",
 }
 
 SAFETY_USER_MESSAGES = {

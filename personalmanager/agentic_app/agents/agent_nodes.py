@@ -1,4 +1,5 @@
 import mlflow
+import unicodedata
 from ..schema import (
     Quiz, GuardrailCheck, QuizEvaluation, CorrectionOutput,
     FeedbackItem, SafetyCheck, State,
@@ -27,6 +28,20 @@ CREATOR_PROMPT_MAP = {
     "INTERVIEW_PREP": (interview_prep_creator_prompt, interview_prep_example_item),
     "GRADE_12_BELOW": (grade_12_below_creator_prompt, grade_12_below_example_item),
 }
+NON_LATIN_THRESHOLD = 0.15
+
+
+def non_latin_ratio(text: str) -> float:
+    """Fraction of alphabetic characters that aren't Latin script.
+    0.0 for text with no letters at all (e.g. a scanned PDF)."""
+    letters = latin = 0
+    for ch in text or "":
+        if ch.isalpha():
+            letters += 1
+            if unicodedata.name(ch, "").startswith("LATIN"):
+                latin += 1
+    return 0.0 if letters == 0 else 1 - latin / letters
+
 
 def check_moderation(user_input: str) -> tuple[bool, str]:
     """Returns (flagged, comma-separated list of triggered categories)."""
@@ -50,12 +65,26 @@ def guardrail_agent(state: State) -> dict:
     tips = state["quiz_details"].tips_for_quiz_creation
     description = state["quiz_details"].description
 
+    source_ratio = non_latin_ratio(source_text)
+    instructions_ratio = non_latin_ratio(f"{description}\n{tips}")
+    if source_ratio > NON_LATIN_THRESHOLD or instructions_ratio > NON_LATIN_THRESHOLD:
+        return {
+            "guardrail_passed": False,
+            "guardrail_reason": (
+                f"Non-Latin script: source {source_ratio:.0%}, "
+                f"instructions {instructions_ratio:.0%}."
+            ),
+            "guardrail_category": "non_english",
+            "end_reason": "guardrail_blocked",
+        }
+
     is_flagged, triggered_categories = check_moderation(f"{description}\n{tips}")
     if is_flagged:
         return {
             "guardrail_passed": False,
             "guardrail_reason": f"Flagged by moderation filter: {triggered_categories}.",
             "guardrail_category": "profanity",
+            "end_reason": "guardrail_blocked",  # was missing - see note above
         }
 
     guardrail = get_guardrail_llm().with_structured_output(GuardrailCheck)
