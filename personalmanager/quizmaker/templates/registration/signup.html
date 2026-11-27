@@ -39,31 +39,10 @@
     <form method="post" novalidate>
       {% csrf_token %}
 
-      <div class="pilot-note">
-        <span class="eyebrow">Private pilot</span>
-        <p>Marginal is currently invite-only while we're in early testing. Enter your access code below to create an account.</p>
-      </div>
-
-      <div class="field">
-        <label class="field-label" for="auth-access_code">Access code</label>
-        <input
-          class="text-input"
-          type="text"
-          id="auth-access_code"
-          name="access_code"
-          value="{{ form.access_code.value|default:"" }}"
-          required
-          autofocus
-        >
-        {% for error in form.access_code.errors %}
-          <span class="field-error">{{ error }}</span>
-        {% endfor %}
-      </div>
 
       <hr class="form-divider" style="margin: 24px 0;">
 
       {% for field in form %}
-        {% if field.name != "access_code" %}
         {% if field.field.widget.input_type == "password" %}
         <div class="field">
           <label class="field-label" for="auth-{{ field.html_name }}">{{ field.label }}</label>
@@ -108,7 +87,6 @@
             <span class="field-error">{{ error }}</span>
           {% endfor %}
         </div>
-        {% endif %}
         {% endif %}
       {% endfor %}
 

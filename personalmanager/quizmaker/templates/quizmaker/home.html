@@ -1,7 +1,7 @@
 {% extends "./base.html" %}
 {% load static %}
 
-{% block title %}Marginal — Turn your notes into a quiz{% endblock %}
+{% block title %}Marginal — Quiz yourself on your own notes{% endblock %}
 {% block nav_home %}is-active{% endblock %}
 
 {% block extra_css %}
@@ -9,187 +9,138 @@
 {% endblock %}
 
 {% block content %}
-<div class="container home-page">
+{% if user.is_authenticated %}{% url 'quiz:quiz_create' as start_url %}{% else %}{% url 'quiz:signup' as start_url %}{% endif %}
 
-  <section class="hero">
-    <div class="hero-copy">
-      <span class="eyebrow">Quizmaker &amp; tracker</span>
-      <h1>Study from what you've already <span class="highlight">highlighted<svg viewBox="0 0 200 20" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M2 14.5C2 14.5 40 8 100 9C150 9.7 180 13 198 11.5" stroke="currentColor" stroke-width="11" stroke-linecap="round"/></svg></span></h1>
-      <p>Upload a PDF with real text content — lecture notes, a textbook
-      chapter, a document — and Marginal turns it into a quiz at your
-      level, then tracks exactly which parts still need work.</p>
+<div class="hm">
 
-      <div class="hero-actions">
-        <a href="{% url 'quiz:quiz_create' %}" class="btn">
-          Upload a PDF
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
+  {# ================= Hero: a page of notes with a question in its margin ================= #}
+  <section class="hm-hero">
+    <div class="hm-hero-copy">
+      <h1>Quiz yourself on your own notes.</h1>
+      <p class="hm-lede">
+        Upload a PDF of your notes or a textbook chapter. Marginal writes
+        multiple-choice questions from it, checks each one against your
+        document, and keeps track of what you still get wrong.
+      </p>
+      <div class="hm-actions">
+        <a href="{{ start_url }}" class="btn">
+          {% if user.is_authenticated %}Create a quiz{% else %}Create a free account{% endif %}
         </a>
-        <a href="#how-it-works" class="link-quiet">See how it works</a>
+        <a href="#how" class="link-quiet">How a quiz is made</a>
       </div>
+      <p class="hm-fine">Free. Up to 3 quizzes a day from English PDFs of up to 20 pages.</p>
     </div>
 
-    <div class="hero-visual" aria-hidden="true">
-      <div class="hero-visual-stack">
-        <div class="mock-card mock-source">
-          <div class="mock-line"></div>
-          <div class="mock-line"></div>
-          <div class="mock-line"></div>
-          <div class="mock-line"></div>
-        </div>
+    <figure class="hm-sheet" aria-label="Example: a line in a study note becomes a quiz question in the margin">
+      <div class="hm-page">
+        <p class="hm-page-head">Polity — Fundamental Rights</p>
+        <p>Part III of the Constitution lists the Fundamental Rights. They can be enforced in court, and Article 32 lets a citizen go directly to the Supreme Court when one is violated.</p>
+        <p>
+          <mark class="hm-mark">Article 21 states that no person shall be deprived of his life or personal liberty except according to procedure established by law.</mark>
+          The Supreme Court has since read this article broadly, finding in it rights such as privacy and a clean environment.
+        </p>
+        <p class="hm-page-faded">Article 22 adds safeguards for people who are arrested or detained, including the right to be told the grounds…</p>
+      </div>
 
-        <div class="hero-visual-connector">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M12 4v16M5 13l7 7 7-7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </div>
+      <div class="hm-note" role="presentation">
+        <p class="hm-note-q">Under Article 21, personal liberty can be taken away only:</p>
+        <ul class="hm-note-options">
+          <li>By an order of Parliament</li>
+          <li class="is-correct">According to procedure established by law</li>
+          <li>With the President's approval</li>
+        </ul>
+        <p class="hm-note-src">Written from the highlighted line, then checked against it.</p>
+      </div>
+    </figure>
+  </section>
 
-        <div class="mock-card mock-quiz">
-          <span class="mock-quiz-eyebrow">Question 4 of 10</span>
-          <div class="mock-quiz-q">Which structure regulates gene expression?</div>
-          <div class="mock-option is-correct">
-            <span class="mock-option-ring"></span> Promoter region
-          </div>
-          <div class="mock-option">
-            <span class="mock-option-ring"></span> Ribosome
-          </div>
-          <div class="mock-option">
-            <span class="mock-option-ring"></span> Golgi body
-          </div>
+  {# ================= How a quiz is made: a real sequence ================= #}
+  <section class="hm-how" id="how">
+    <div class="hm-section-head">
+      <h2>How a quiz is made</h2>
+      <p>Each quiz goes through a short line of AI agents. A quiz that doesn't pass is fixed or stopped before it reaches you.</p>
+    </div>
+
+    <ol class="hm-steps">
+      <li>
+        <h3>You upload a PDF</h3>
+        <p>Pick your exam or level, the difficulty and how many questions you want. You can add tips like “focus on definitions”.</p>
+      </li>
+      <li>
+        <h3>The document is checked</h3>
+        <p>We make sure it's English study material and that your instructions are about the quiz.</p>
+      </li>
+      <li>
+        <h3>Questions are written</h3>
+        <p>Every question, answer and explanation is drawn from a passage in your document.</p>
+      </li>
+      <li>
+        <h3>Each question is reviewed</h3>
+        <p>A second pass checks the facts against your document and the tone. Questions that fall short are corrected or rewritten.</p>
+      </li>
+    </ol>
+
+    <a href="{% url 'quiz:dashboard' %}" class="hm-how-link">See the live numbers: how many quizzes pass, what they cost, and where they get stopped</a>
+  </section>
+
+  {# ================= After the quiz ================= #}
+  <section class="hm-after">
+    <div class="hm-after-copy">
+      <h2>Your mistakes become flashcards</h2>
+      <p>
+        After a quiz you see every answer with its explanation. Save the
+        ones you missed as flashcards, sort topics into folders, and study
+        them until they stick.
+      </p>
+      <ul class="hm-points">
+        <li><strong>Swipe to review.</strong> Right when you know it, left to see it again later in the session. Keyboard shortcuts on a computer.</li>
+        <li><strong>Folders for each subject.</strong> Put related topics together and study a whole folder at once.</li>
+        <li><strong>A daily streak.</strong> Your profile shows your strongest and weakest topics, and how many days in a row you've studied.</li>
+      </ul>
+    </div>
+
+    <div class="hm-deck" aria-hidden="true">
+      <div class="hm-card hm-card-back"></div>
+      <div class="hm-card hm-card-mid"></div>
+      <div class="hm-card hm-card-top">
+        <p class="hm-card-q">Which article lets a citizen go directly to the Supreme Court?</p>
+        <p class="hm-card-a">Article 32</p>
+        <div class="hm-card-rate">
+          <span class="is-learning">Still learning</span>
+          <span class="is-mastered">Got it</span>
         </div>
       </div>
     </div>
   </section>
 
-  <section class="steps-section" id="how-it-works">
-  <div class="steps-heading">
-    <span class="eyebrow">How it works</span>
-    <h2>Three steps, no flashcards to write</h2>
-  </div>
-
-  <div class="steps">
-    <div class="step">
-      <span class="step-number">01</span>
-      <div class="step-icon">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8l-6-6z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
-          <path d="M14 2v6h6" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
-        </svg>
-      </div>
-      <h3>Upload</h3>
-      <p>Drop in any PDF — lecture notes, a textbook chapter, a document with real text. No formatting or cleanup needed.</p>
+  {# ================= Who it's for ================= #}
+  <section class="hm-for">
+    <div class="hm-for-copy">
+      <h2>Set up for what you're studying</h2>
+      <p>Questions follow the style of the exam you choose. UPSC quizzes use statement-based questions like the real paper.</p>
     </div>
+    <ul class="hm-tags">
+      <li>UPSC Prelims</li>
+      <li>General knowledge</li>
+      <li>AI and machine learning</li>
+      <li>Interview preparation</li>
+      <li>12th grade and below</li>
+    </ul>
+  </section>
 
-    <div class="step-connector" aria-hidden="true">
-      <svg width="28" height="14" viewBox="0 0 28 14" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M1 7h24M19 1l6 6-6 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-      </svg>
+  {# ================= Closing ================= #}
+  <section class="hm-close">
+    <div class="hm-close-copy">
+      <h2>Find out what you've actually learned.</h2>
+      <p>Your first quiz takes a PDF and about five minutes.</p>
     </div>
-
-    <div class="step">
-      <span class="step-number">02</span>
-      <div class="step-icon">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path d="M9 11l3 3L22 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-          <path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-        </svg>
-      </div>
-      <h3>Get quizzed</h3>
-      <p>We generate multiple-choice questions straight from the content, set to the difficulty you choose.</p>
-    </div>
-
-    <div class="step-connector" aria-hidden="true">
-      <svg width="28" height="14" viewBox="0 0 28 14" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M1 7h24M19 1l6 6-6 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-      </svg>
-    </div>
-
-    <div class="step">
-      <span class="step-number">03</span>
-      <div class="step-icon">
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path d="M4 19V5M4 19h16M8 15v-4M13 15V8M18 15v-7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </div>
-      <h3>Track your progress</h3>
-      <p>See exactly which answers you missed, with the original passage right there — and watch your gaps close over time.</p>
-    </div>
-  </div>
-</section>
-
-  <section class="digest-feature">
-    <div class="digest-feature-copy">
-      <span class="eyebrow">New</span>
-      <h2>A daily briefing, straight from PIB</h2>
-      <p>
-        Every day, we pull the latest press releases from the Press
-        Information Bureau, sort them by ministry, and distill them
-        into a clean, exam-focused digest — no scrolling through dozens
-        of individual releases yourself.
-      </p>
-      <p>
-        Read it in minutes, then turn it into a quiz with one click.
-        The first person to generate it makes it available for
-        everyone else that day too.
-      </p>
-      <a href="{% url 'quiz:current_affairs_articles' %}" class="link-quiet">
-        See today's briefing →
+    <div class="hm-close-cta">
+      <a href="{{ start_url }}" class="btn">
+        {% if user.is_authenticated %}Create a quiz{% else %}Create a free account{% endif %}
       </a>
+      <p class="hm-fine">Long document? <a href="{% url 'quiz:pdf_split' %}">Split it into chapters</a> first.</p>
     </div>
-
-    <div class="digest-feature-visual" aria-hidden="true">
-      <div class="mock-card mock-digest">
-        <span class="mock-digest-eyebrow">Ministry of Rural Development</span>
-        <div class="mock-line"></div>
-        <div class="mock-line"></div>
-        <div class="mock-line short"></div>
-        <span class="mock-digest-eyebrow">Ministry of Finance</span>
-        <div class="mock-line"></div>
-        <div class="mock-line short"></div>
-      </div>
-    </div>
-  </section>
-
-  <section class="digest-feature">
-    <div class="digest-feature-copy">
-      <span class="eyebrow">New</span>
-      <h2>Know exactly what to review</h2>
-      <p>
-        Get enough questions wrong across your quizzes, and Marginal
-        builds a personalized brief — grounded in your own uploaded
-        material — explaining exactly what you missed and why.
-      </p>
-      <p>
-        Once you've racked up 15 wrong answers since your last brief,
-        a button appears on your profile to generate a fresh one. No
-        generic study tips — every explanation traces back to a real
-        passage from something you've actually uploaded.
-      </p>
-    </div>
-    <div class="digest-feature-visual" aria-hidden="true">
-      <div class="mock-card mock-digest">
-        <span class="mock-digest-eyebrow">Article 24 — Right Against Exploitation</span>
-        <div class="mock-line"></div>
-        <div class="mock-line short"></div>
-        <span class="mock-digest-eyebrow">Article 32 — Constitutional Remedies</span>
-        <div class="mock-line"></div>
-      </div>
-    </div>
-  </section>
-
-  <section class="cta-band">
-    <h2>Ready to find your gaps?</h2>
-    <p>Your first quiz is a PDF away.</p>
-    <a href="{% url 'quiz:quiz_create' %}" class="btn">
-      Upload a PDF
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-      </svg>
-    </a>
   </section>
 
 </div>
 {% endblock %}
-
-{% block extra_js %}{% endblock %}

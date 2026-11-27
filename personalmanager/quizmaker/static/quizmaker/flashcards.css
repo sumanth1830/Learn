@@ -1,0 +1,273 @@
+/* ==========================================================================
+   Flashcards list: folders, topic tiles, search, dialogs
+   ========================================================================== */
+
+/* Several components set their own display, which would beat [hidden] */
+.fc-page [hidden],
+.fc-dialog [hidden] { display: none !important; }
+
+.fc-summary {
+  margin-top: 6px;
+  color: var(--color-ink-soft);
+  font-size: var(--step--1);
+}
+
+/* ---- Toolbar ------------------------------------------------------------ */
+.fc-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+}
+
+.fc-search {
+  position: relative;
+  flex: 1 1 260px;
+  display: block;
+}
+.fc-search svg {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--color-ink-faint);
+  pointer-events: none;
+}
+.fc-search .text-input { width: 100%; padding-left: 40px; }
+
+/* ---- Folder ------------------------------------------------------------- */
+.fc-folder {
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  margin-bottom: 16px;
+  overflow: hidden;
+}
+
+.fc-folder-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 18px;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+.fc-folder-head::-webkit-details-marker { display: none; }
+.fc-folder-head:hover { background: var(--color-bg); }
+
+.fc-chevron {
+  flex-shrink: 0;
+  color: var(--color-ink-faint);
+  transition: transform 0.15s var(--ease);
+}
+.fc-folder[open] .fc-chevron { transform: rotate(90deg); }
+
+.fc-folder-icon { flex-shrink: 0; color: var(--color-primary); }
+
+.fc-folder-title {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.fc-folder-name {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--step-1);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.fc-folder-meta {
+  font-size: var(--step--1);
+  color: var(--color-ink-soft);
+}
+.fc-folder-progress { max-width: 220px; margin-top: 4px; }
+
+.fc-folder-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.fc-folder-body {
+  padding: 4px 18px 20px;
+  border-top: 1px solid var(--color-border);
+  padding-top: 18px;
+}
+.fc-folder-empty {
+  color: var(--color-ink-soft);
+  font-size: var(--step--1);
+  margin: 0;
+}
+
+/* ---- Unfiled ------------------------------------------------------------ */
+.fc-unfiled { margin-top: 28px; }
+.fc-section-title {
+  font-size: var(--step-1);
+  margin-bottom: 14px;
+  color: var(--color-ink-soft);
+}
+
+.fc-no-results {
+  text-align: center;
+  color: var(--color-ink-soft);
+  padding: 40px 0;
+}
+
+/* ---- Topic tile additions ---------------------------------------------- */
+.fc-tile { padding: 20px; }
+.fc-tile .topic-tile-name { overflow-wrap: anywhere; }
+
+/* The ⋯ button must sit above the tile's full-size link */
+.fc-more {
+  position: relative;
+  z-index: 1;
+  appearance: none;
+  border: none;
+  background: none;
+  color: var(--color-ink-faint);
+  cursor: pointer;
+  width: 36px;
+  height: 36px;
+  margin: -8px -8px 0 0;
+  border-radius: var(--radius-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.fc-more:hover { color: var(--color-ink); background: var(--color-bg); }
+
+/* ---- Progress ----------------------------------------------------------- */
+.fc-progress {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 4px;
+}
+.fc-progress-track {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--color-border);
+  overflow: hidden;
+}
+.fc-progress-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-accent);
+  transition: width 0.3s var(--ease);
+}
+.fc-progress-fill.is-done { background: var(--color-primary); }
+.fc-progress-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--color-ink-soft);
+}
+
+/* ---- Dialogs (centred on desktop, bottom sheet on mobile) --------------- */
+.fc-dialog {
+  border: none;
+  padding: 0;
+  border-radius: var(--radius-lg);
+  width: min(440px, calc(100vw - 32px));
+  background: var(--color-bg-card);
+  color: var(--color-ink);
+  box-shadow: 0 24px 60px -12px rgba(43, 38, 33, 0.35);
+}
+.fc-dialog::backdrop { background: rgba(43, 38, 33, 0.45); }
+.fc-dialog[open] { animation: fc-dialog-in 0.18s var(--ease); }
+
+.fc-dialog-body {
+  position: relative;
+  padding: 26px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.fc-dialog h2 {
+  font-size: var(--step-2);
+  margin: 0 36px 8px 0;
+  overflow-wrap: anywhere;
+}
+.fc-dialog .eyebrow { display: block; }
+.fc-dialog .field-label { display: block; margin-top: 6px; margin-bottom: 6px; }
+.fc-dialog .text-input,
+.fc-dialog .select-wrap { width: 100%; max-width: none; }
+.fc-new-folder-input { margin-top: 10px; }
+
+.fc-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.fc-dialog-links {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-border);
+}
+
+.fc-danger-zone {
+  margin-top: 10px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-border);
+}
+.fc-danger-zone p {
+  font-size: var(--step--1);
+  color: var(--color-ink-soft);
+  margin: 0 0 10px;
+}
+
+.fc-dialog-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  appearance: none;
+  border: none;
+  background: none;
+  color: var(--color-ink-faint);
+  cursor: pointer;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-sm);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.fc-dialog-close:hover { color: var(--color-ink); background: var(--color-bg); }
+
+@keyframes fc-dialog-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes fc-sheet-in  { from { transform: translateY(100%); } to { transform: none; } }
+
+/* ---- Mobile ------------------------------------------------------------- */
+@media (max-width: 600px) {
+  .fc-hide-sm { display: none; }
+
+  .fc-folder-head { padding: 14px; gap: 10px; }
+  .fc-folder-icon { display: none; }
+  .fc-folder-body { padding: 14px; }
+
+  .fc-dialog {
+    width: 100vw;
+    max-width: 100vw;
+    margin: auto 0 0;            /* stick to the bottom */
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  }
+  .fc-dialog[open] { animation: fc-sheet-in 0.22s var(--ease); }
+  .fc-dialog-body { padding: 22px 20px calc(22px + env(safe-area-inset-bottom)); }
+  .fc-dialog-actions .btn { flex: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fc-dialog[open], .fc-chevron, .fc-progress-fill { animation: none; transition: none; }
+}

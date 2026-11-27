@@ -91,6 +91,7 @@
 .pilot-note .eyebrow { display: block; margin-bottom: 8px; }
 .pilot-note p { font-size: var(--step--1); color: var(--color-ink-soft); }
 
+
 @media (max-width: 480px) {
   .form-card { padding: 28px 22px; }
 }

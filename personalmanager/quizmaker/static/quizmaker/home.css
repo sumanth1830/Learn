@@ -1,457 +1,481 @@
 /* ==========================================================================
    Home page
+   The memorable element is the hero "sheet": a page of notes with a ruled
+   margin, where one line is highlighted and becomes a question in the margin.
+   Everything else stays quiet.
    ========================================================================== */
 
-/* Widen the page beyond the shared .container default, scoped here only.
-   .hero-copy keeps its own narrower 560px width deliberately - only the
-   overall page/section width increases. */
-.home-page {
-  max-width: 1100px;
+.hm {
+  max-width: 1080px;
   margin-inline: auto;
+  padding: 0 24px 24px;
 }
 
-.hero {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 36px;
-  text-align: center;
-  padding-block: 4px 48px;
+.hm section + section { margin-top: 88px; }
+
+.hm h2 {
+  font-size: var(--step-3);
+  font-weight: 500;
+  letter-spacing: -0.015em;
 }
 
-@media (min-width: 900px) {
-  .hero {
-    grid-template-columns: 1fr 420px;
-    gap: 56px;
-    text-align: left;
-    align-items: center;
-  }
-
-  .hero-copy {
-    margin-inline: 0;
-  }
-
-  .hero-copy p {
-    margin-inline: 0;
-  }
-
-  .hero-actions {
-    justify-content: flex-start;
-  }
-
-  .hero-visual {
-    margin-inline: 0;
-    max-width: 100%;
-  }
-}
-
-.hero-tagline {
-  font-family: var(--font-display);
-  font-style: italic;
-  font-size: var(--step-1);
-  color: var(--color-primary-dark);
-  margin-top: 4px;
-  margin-bottom: 14px;
-}
-
-.contact-callout {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  margin-top: 20px;
-  padding: 12px 18px;
-  background: var(--color-primary-soft);
-  border-radius: var(--radius-sm);
+.hm-fine {
   font-size: var(--step--1);
-  color: var(--color-primary-dark);
+  color: var(--color-ink-faint);
 }
+.hm-fine a { color: var(--color-primary-dark); }
 
-.contact-callout a {
-  font-weight: 700;
-  text-decoration: underline;
-}
-
-.hero-copy { max-width: 560px; margin-inline: auto; }
-.hero-copy .eyebrow { display: block; margin-bottom: 12px; }
-.hero-copy h1 { margin-bottom: 14px; }
-
-.hero-copy p {
-  color: var(--color-ink-soft);
-  font-size: var(--step-1);
-  max-width: 520px;
-  margin-inline: auto;
-}
-
-.hero-actions {
-  display: flex;
+/* ---- Hero ------------------------------------------------------------- */
+.hm-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 56px;
   align-items: center;
-  justify-content: center;
-  gap: 16px;
+  padding-top: 48px;
+}
+
+.hm-hero h1 {
+  font-size: clamp(2.4rem, 1.6rem + 3.2vw, 4rem);
+  font-weight: 500;
+  line-height: 1.04;
+  letter-spacing: -0.025em;
+  max-width: 11ch;
+}
+
+.hm-lede {
   margin-top: 22px;
-  flex-wrap: wrap;
+  font-size: var(--step-1);
+  line-height: 1.55;
+  color: var(--color-ink-soft);
+  max-width: 34em;
 }
 
-/* Hero visual: source passage becoming a quiz card */
-.hero-visual {
-  position: relative;
-  max-width: 300px;
-  margin-inline: auto;
-  padding-block: 4px 0;
-}
-
-.hero-visual-stack {
+.hm-actions {
   display: flex;
-  flex-direction: column;
   align-items: center;
+  gap: 22px;
+  flex-wrap: wrap;
+  margin-top: 30px;
 }
 
-.mock-card {
-  position: relative;
-  width: 100%;
-  border-radius: var(--radius-md);
+.hm-hero .hm-fine { margin-top: 18px; }
+
+/* The sheet of paper */
+.hm-sheet {
+  margin: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 240px;
   background: var(--color-bg-card-raised);
   border: 1px solid var(--color-border);
-  box-shadow: var(--shadow-card);
-  padding: 16px 18px;
-  text-align: left;
+  border-radius: 6px 6px 6px 6px;
+  box-shadow:
+    0 1px 0 var(--color-border),
+    0 30px 60px -30px rgba(43, 38, 33, 0.28);
+  /* faint ruled lines, like exam paper */
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent 31px,
+    rgba(75, 117, 102, 0.09) 31px,
+    rgba(75, 117, 102, 0.09) 32px
+  );
+  background-position: 0 18px;
+  transform: rotate(-0.6deg);
 }
 
-.mock-source {
-  margin-bottom: -14px;
-  z-index: 1;
-}
-
-.mock-source .mock-line {
-  height: 8px;
-  border-radius: 4px;
-  background: var(--color-border);
-  margin-bottom: 9px;
-}
-.mock-source .mock-line:nth-child(1) { width: 92%; }
-.mock-source .mock-line:nth-child(2) { width: 100%; position: relative; background: transparent; }
-.mock-source .mock-line:nth-child(2)::before {
-  content: "";
-  position: absolute;
-  inset: -1px 0;
-  background: var(--color-accent-soft);
-  border-radius: 4px;
-  z-index: 0;
-}
-.mock-source .mock-line:nth-child(2)::after {
-  content: "";
-  position: absolute;
-  inset: 2px 8% 2px 0;
-  background: var(--color-border);
-  border-radius: 3px;
-}
-.mock-source .mock-line:nth-child(3) { width: 78%; }
-.mock-source .mock-line:nth-child(4) { width: 88%; margin-bottom: 0; }
-
-.mock-quiz {
-  margin-top: -14px;
-  z-index: 2;
-}
-
-.mock-quiz-eyebrow {
-  font-family: var(--font-mono);
-  font-size: 9px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--color-primary-dark);
-  margin-bottom: 6px;
-  display: block;
-}
-
-.mock-quiz-q {
+.hm-page {
+  padding: 30px 30px 26px 32px;
   font-family: var(--font-display);
+  font-size: 1.02rem;
+  line-height: 32px;              /* sits on the ruled lines */
+  color: var(--color-ink);
+}
+.hm-page p { margin: 0 0 32px; }
+.hm-page p:last-child { margin-bottom: 0; }
+
+.hm-page-head {
+  font-family: var(--font-body);
+  font-weight: 800;
   font-size: var(--step--1);
-  font-weight: 600;
-  margin-bottom: 10px;
-  line-height: 1.3;
+  color: var(--color-primary-dark);
 }
 
-.mock-option {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 8px;
-  border-radius: 7px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--color-ink-soft);
-  margin-bottom: 4px;
+.hm-page-faded {
+  color: var(--color-ink-faint);
+  -webkit-mask-image: linear-gradient(to bottom, #000 20%, transparent);
+          mask-image: linear-gradient(to bottom, #000 20%, transparent);
 }
 
-.mock-option-ring {
-  width: 13px;
-  height: 13px;
+/* The highlighter stroke */
+.hm-mark {
+  color: inherit;
+  background-color: transparent;   /* <mark> is yellow by default */
+  background-image: linear-gradient(
+    100deg,
+    rgba(232, 163, 61, 0.08) 0%,
+    rgba(232, 163, 61, 0.40) 4%,
+    rgba(232, 163, 61, 0.36) 96%,
+    rgba(232, 163, 61, 0.10) 100%
+  );
+  background-repeat: no-repeat;
+  background-size: 100% 70%;
+  background-position: 0 70%;
+  padding: 0 2px;
+  -webkit-box-decoration-break: clone;
+          box-decoration-break: clone;
+}
+
+/* The margin, separated by the ruled margin line */
+.hm-note {
+  position: relative;
+  border-left: 2px solid rgba(193, 85, 74, 0.45);   /* the red margin rule */
+  padding: 176px 22px 24px 22px;
+  font-size: var(--step--1);
+  line-height: 1.45;
+}
+
+
+.hm-note-q {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 1rem;
+  line-height: 1.35;
+  color: var(--color-ink);
+  margin: 0 0 12px;
+}
+
+.hm-note-options {
+  list-style: none;
+  margin: 0 0 14px;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.hm-note-options li {
+  padding: 6px 10px 6px 26px;
+  border-radius: 6px;
+  border: 1px solid var(--color-border);
+  background: var(--color-bg-card);
+  position: relative;
+}
+.hm-note-options li::before {
+  content: "";
+  position: absolute;
+  left: 9px;
+  top: 50%;
+  width: 9px;
+  height: 9px;
+  margin-top: -5px;
   border-radius: 50%;
   border: 1.5px solid var(--color-border-strong);
-  flex-shrink: 0;
 }
-
-.mock-option.is-correct {
+.hm-note-options li.is-correct {
+  border-color: var(--color-primary);
   background: var(--color-primary-soft);
   color: var(--color-primary-dark);
+  font-weight: 700;
 }
-
-.mock-option.is-correct .mock-option-ring {
+.hm-note-options li.is-correct::before {
   border-color: var(--color-primary);
   background: var(--color-primary);
-  position: relative;
 }
 
-.mock-option.is-correct .mock-option-ring::after {
-  content: "";
-  position: absolute;
-  left: 3.5px;
-  top: 1.5px;
-  width: 4px;
-  height: 7px;
-  border-right: 1.5px solid white;
-  border-bottom: 1.5px solid white;
-  transform: rotate(40deg);
+.hm-note-src {
+  margin: 0;
+  font-size: 12px;
+  color: var(--color-ink-soft);
 }
 
-.hero-visual-connector {
-  position: relative;
-  width: 26px;
-  height: 26px;
-  margin-block: -13px;
-  border-radius: 50%;
-  background: var(--color-accent);
-  color: var(--color-bg-card-raised);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 3;
-  box-shadow: 0 4px 10px -2px rgba(232, 163, 61, 0.5);
+/* The one orchestrated moment: the line gets highlighted, then the
+   question is written into the margin. */
+@media (prefers-reduced-motion: no-preference) {
+  .hm-mark {
+    background-size: 0% 70%;
+    animation: hm-highlight 0.9s 0.35s cubic-bezier(0.6, 0, 0.3, 1) forwards;
+  }
+  .hm-note-q,
+  .hm-note-options,
+  .hm-note-src {
+    opacity: 0;
+    animation: hm-note-in 0.5s var(--ease) forwards;
+  }
+  .hm-note-q       { animation-delay: 1.4s; }
+  .hm-note-options { animation-delay: 1.6s; }
+  .hm-note-src     { animation-delay: 1.8s; }
 }
 
-.hero-visual-connector svg { width: 13px; height: 13px; }
-
-/* Steps */
-.steps-section {
-  padding-block: 24px 56px;
-  border-top: 1px solid var(--color-border);
+@keyframes hm-highlight { to { background-size: 100% 70%; } }
+@keyframes hm-note-in {
+  from { opacity: 0; transform: translateX(-6px); }
+  to   { opacity: 1; transform: none; }
 }
 
-.steps-heading {
-  text-align: center;
-  max-width: 480px;
-  margin-inline: auto;
-  margin-bottom: 44px;
+/* ---- Section heads ------------------------------------------------------ */
+.hm-section-head { max-width: 40em; }
+.hm-section-head p {
+  margin-top: 12px;
+  color: var(--color-ink-soft);
+  font-size: var(--step-0);
 }
 
-.steps-heading .eyebrow { display: block; margin-bottom: 10px; }
-
-.steps {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr auto 1fr;
-  align-items: center;
-  gap: 8px;
-}
-
-.step {
-  position: relative;
-  padding: 36px 28px 30px;
+/* ---- How a quiz is made (a real sequence, so numbered) ------------------ */
+.hm-how {
   background: var(--color-bg-card);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
-  overflow: hidden;
-  transition: border-color 0.2s var(--ease), transform 0.2s var(--ease);
+  padding: 48px 48px 40px;
 }
-
-.step:hover {
-  border-color: var(--color-primary);
-  transform: translateY(-2px);
-}
-
-.step-number {
-  position: absolute;
-  top: 4px;
-  right: 16px;
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 64px;
-  line-height: 1;
-  color: var(--color-primary-soft);
-  z-index: 0;
-  pointer-events: none;
-}
-
-.step-icon {
+.hm-how .hm-section-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 40px; max-width: none; }
+.hm-how .hm-section-head p { max-width: 30em; margin-top: 0; }
+.hm-steps {
+  list-style: none;
+  counter-reset: step;
+  margin: 44px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 28px;
   position: relative;
-  z-index: 1;
-  width: 40px;
-  height: 40px;
-  border-radius: 10px;
-  background: var(--color-primary-soft);
-  color: var(--color-primary-dark);
+}
+
+/* the line the steps sit on */
+.hm-steps::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 22px;
+  height: 1px;
+  background: var(--color-border-strong);
+}
+
+.hm-steps li {
+  counter-increment: step;
+  position: relative;
+  padding-top: 64px;
+}
+.hm-steps li::before {
+  content: counter(step);
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
   display: grid;
   place-items: center;
-  margin-bottom: 18px;
-}
-
-.step h3 {
-  position: relative;
-  z-index: 1;
-  margin-bottom: 10px;
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border-strong);
+  font-family: var(--font-display);
   font-size: var(--step-1);
+  color: var(--color-primary-dark);
+}
+.hm-steps li:last-child::before {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-bg-card-raised);
 }
 
-.step p {
-  position: relative;
-  z-index: 1;
+.hm-steps h3 { font-size: var(--step-1); margin-bottom: 8px; }
+.hm-steps p { color: var(--color-ink-soft); font-size: var(--step--1); line-height: 1.6; }
+
+.hm-how-link {
+  display: inline-block;
+  margin-top: 36px;
+  font-weight: 700;
+  font-size: var(--step--1);
+  color: var(--color-primary-dark);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+}
+
+/* ---- After the quiz ----------------------------------------------------- */
+.hm-after {
+  display: grid;
+  grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+  gap: 64px;
+  align-items: center;
+}
+.hm-after-copy > p {
+  margin-top: 14px;
+  color: var(--color-ink-soft);
+  max-width: 34em;
+}
+
+.hm-points {
+  list-style: none;
+  margin: 26px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 16px;
+}
+.hm-points li {
+  padding-left: 18px;
+  border-left: 2px solid var(--color-primary-soft);
   color: var(--color-ink-soft);
   font-size: var(--step--1);
-  line-height: 1.65;
+  line-height: 1.6;
+  max-width: 36em;
 }
+.hm-points strong { color: var(--color-ink); }
 
-.step-connector {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--color-border-strong);
-  padding-inline: 4px;
+/* A small stack of flashcards */
+.hm-deck {
+  position: relative;
+  height: 330px;
+  max-width: 400px;
+  width: 100%;
+  justify-self: center;
 }
-
-@media (max-width: 760px) {
-  .steps {
-    grid-template-columns: 1fr;
-    gap: 20px;
-  }
-
-  .step-connector {
-    display: none;
-  }
-
-  .step-number {
-    font-size: 52px;
-  }
+.hm-card {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
+  background: var(--color-bg-card);
 }
-
-/* Daily Digest feature - mirrors the hero's copy + visual layout */
-.digest-feature {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 340px;
-  gap: 48px;
-  align-items: center;
-  padding-block: 56px;
-  border-top: 1px solid var(--color-border);
-}
-
-.digest-feature-copy {
-  text-align: left;
-}
-
-.digest-feature-copy .eyebrow {
-  display: block;
-  margin-bottom: 12px;
-}
-
-.digest-feature-copy h2 {
-  margin-bottom: 14px;
-}
-
-.digest-feature-copy p {
-  color: var(--color-ink-soft);
-  max-width: 480px;
-  margin-bottom: 12px;
-}
-
-.digest-feature-copy .link-quiet {
-  display: inline-block;
-  margin-top: 8px;
-  font-weight: 600;
-}
-
-.mock-digest {
+.hm-card-back { transform: rotate(-7deg) translate(-14px, 10px); }
+.hm-card-mid  { transform: rotate(-3deg) translate(-6px, 4px); background: var(--color-bg-card-raised); }
+.hm-card-top {
+  transform: rotate(3deg);
+  background: var(--color-primary-soft);
+  border-color: var(--color-primary);
+  box-shadow: 0 24px 40px -24px rgba(43, 38, 33, 0.35);
+  padding: 28px 26px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
 }
-
-.mock-digest-eyebrow {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--color-ink-faint);
-  margin-top: 10px;
+.hm-card-q {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--step-1);
+  line-height: 1.3;
+  margin: 0;
 }
-
-.mock-digest-eyebrow:first-child {
-  margin-top: 0;
+.hm-card-a {
+  margin: 16px 0 0;
+  color: var(--color-primary-dark);
+  font-weight: 700;
 }
-
-.mock-digest .mock-line {
-  height: 8px;
-  border-radius: 4px;
-  background: var(--color-border);
-}
-
-.mock-digest .mock-line.short {
-  width: 70%;
-}
-
-/* CTA band */
-.cta-band {
-  text-align: center;
-  padding: 36px 32px;
-  background: var(--color-primary-dark);
-  border-radius: var(--radius-lg);
-  color: var(--color-bg-card-raised);
-}
-
-.cta-band h2 {
-  color: var(--color-bg-card-raised);
-  font-size: var(--step-2);
-  margin-bottom: 8px;
-}
-
-.cta-band p {
-  color: rgba(255,255,255,0.72);
-  max-width: 440px;
-  margin-inline: auto;
-  margin-bottom: 20px;
-}
-
-.cta-band .btn {
-  --btn-bg: var(--color-accent);
-  --btn-bg-hover: #D9922E;
-  --btn-fg: #2B2114;
-}
-
-/* Footer */
-.site-footer {
-  padding-block: 24px;
-  border-top: 1px solid var(--color-border);
-  margin-top: 48px;
-}
-
-.site-footer .container {
+.hm-card-rate {
+  margin-top: auto;
   display: flex;
+  gap: 10px;
+}
+.hm-card-rate span {
+  flex: 1;
+  text-align: center;
+  padding: 10px 8px;
+  border-radius: var(--radius-sm);
+  font-weight: 700;
+  font-size: var(--step--1);
+}
+.hm-card-rate .is-learning {
+  background: var(--color-accent-soft);
+  border: 1.5px solid var(--color-accent);
+  color: var(--color-accent-dark);
+}
+.hm-card-rate .is-mastered {
+  background: var(--color-primary);
+  color: var(--color-bg-card-raised);
+}
+
+/* ---- Who it's for: full-width row ------------------------------------- */
+.hm-for {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 56px;
   align-items: center;
-  justify-content: space-between;
-  max-width: 960px;
+  padding-block: 8px;
+}
+.hm-for-copy p {
+  margin-top: 12px;
+  color: var(--color-ink-soft);
+  font-size: var(--step--1);
+  max-width: 34em;
+}
+.hm-tags {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
   flex-wrap: wrap;
   gap: 12px;
 }
-
-.footer-tagline {
-  font-size: var(--step--1);
-  color: var(--color-ink-faint);
+.hm-tags li {
+  padding: 14px 20px;
+  border-radius: 999px;
+  background: var(--color-bg-card-raised);
+  border: 1px solid var(--color-border-strong);
+  font-weight: 700;
+  font-size: var(--step-0);
+}
+.hm-tags li:first-child {
+  background: var(--color-primary-soft);
+  border-color: var(--color-primary);
+  color: var(--color-primary-dark);
 }
 
-@media (max-width: 760px) {
-  .steps { grid-template-columns: 1fr; }
-  .mock-card { width: 270px; }
-  .hero-visual-stack { height: 320px; }
-  .digest-feature { grid-template-columns: 1fr; }
+/* ---- Closing: a solid band to end on ------------------------------------ */
+.hm-close {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 32px 48px;
+  align-items: center;
+  padding: 52px 56px;
+  border-radius: var(--radius-lg);
+  background: var(--color-primary-dark);
+  color: var(--color-bg);
+}
+.hm-close h2 { color: var(--color-bg-card-raised); }
+.hm-close-copy p { margin-top: 10px; color: rgba(246, 241, 228, 0.78); }
+.hm-close-cta { display: flex; flex-direction: column; align-items: flex-end; gap: 12px; }
+.hm-close .btn {
+  --btn-bg: var(--color-bg-card-raised);
+  --btn-bg-hover: var(--color-bg);
+  --btn-fg: var(--color-primary-dark);
+}
+.hm-close .hm-fine { margin: 0; color: rgba(246, 241, 228, 0.7); }
+.hm-close .hm-fine a { color: var(--color-bg-card-raised); }
+
+/* ---- Tablet ------------------------------------------------------------- */
+@media (max-width: 960px) {
+  .hm-hero { grid-template-columns: 1fr; gap: 44px; padding-top: 48px; }
+  .hm-hero h1 { max-width: 14ch; }
+  .hm-sheet { max-width: 640px; }
+
+  .hm-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 40px; }
+  .hm-steps::before { display: none; }
+
+  .hm-after { grid-template-columns: 1fr; gap: 48px; }
+  .hm-how { padding: 36px 32px 32px; }
+  .hm-how .hm-section-head { display: block; }
+  .hm-how .hm-section-head p { margin-top: 12px; }
+  .hm-for { grid-template-columns: 1fr; gap: 24px; }
+  .hm-close { grid-template-columns: 1fr; padding: 44px 36px; }
+  .hm-close-cta { align-items: flex-start; }
 }
 
-@media (max-width: 520px) {
-  .hero-actions { flex-direction: column; width: 100%; }
-  .hero-actions .btn { width: 100%; }
+/* ---- Phone -------------------------------------------------------------- */
+@media (max-width: 600px) {
+  .hm { padding-inline: 20px; }
+  .hm section + section { margin-top: 80px; }
+
+  .hm-sheet { grid-template-columns: 1fr; transform: none; }
+  .hm-page { padding: 22px 20px 4px; font-size: 0.95rem; }
+  .hm-page-faded { display: none; }
+  .hm-note {
+    border-left: none;
+    border-top: 2px solid rgba(193, 85, 74, 0.45);
+    margin: 0 20px;
+    padding: 18px 0 22px;
+  }
+
+  .hm-steps { grid-template-columns: 1fr; gap: 28px; }
+  .hm-steps li { padding: 0 0 0 64px; min-height: 44px; }
+
+  .hm-deck { height: 260px; max-width: 300px; margin-bottom: 16px; }
+  .hm-how { padding: 28px 20px 24px; margin-inline: -4px; }
+  .hm-tags li { padding: 10px 16px; font-size: var(--step--1); }
+  .hm-close { padding: 36px 24px; }
 }

@@ -11,6 +11,23 @@
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Karla:wght@400;500;700;800&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="{% static 'quizmaker/base.css' %}">
+    {% if analytics.script_url and analytics.website_id and not user.is_superuser %}
+  <script>
+    // Strip one-time tokens from URLs before they reach the analytics database
+    window.marginalBeforeSend = function (type, payload) {
+      if (payload && typeof payload.url === 'string') {
+        payload.url = payload.url
+          .replace(/\/account\/verify\/[^\/]+\/[^\/]+\/?/, '/account/verify/:token/')
+          .replace(/\/account\/reset\/[^\/]+\/[^\/]+\/?/, '/account/reset/:token/');
+      }
+      return payload;
+    };
+  </script>
+  <script defer src="{{ analytics.script_url }}"
+          data-website-id="{{ analytics.website_id }}"
+          {% if analytics.domains %}data-domains="{{ analytics.domains }}"{% endif %}
+          data-before-send="marginalBeforeSend"></script>
+  {% endif %}
   {% block extra_css %}{% endblock %}
 </head>
 <body>
@@ -27,12 +44,24 @@
           Marginal
         </a>
 
-        <div class="header-right">
-          <nav class="site-nav">
+        <button type="button" class="nav-toggle" id="navToggle"
+                aria-expanded="false" aria-controls="siteMenu" aria-label="Open menu">
+          <svg class="nav-toggle-open" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+          <svg class="nav-toggle-close" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </button>
+
+        <div class="header-right" id="siteMenu">
+          <nav class="site-nav" aria-label="Main">
             <a href="{% url 'quiz:home' %}" class="{% block nav_home %}{% endblock %}">Home</a>
             <a href="{% url 'quiz:dashboard' %}" class="{% block nav_dashboard %}{% endblock %}">How it works</a>
             <a href="{% url 'quiz:pdf_split' %}" class="{% block nav_split %}{% endblock %}">Split PDF</a>
-            <a href="{% url 'quiz:current_affairs_articles' %}" class="{% block nav_current_affairs %}{% endblock %}">Daily Digest</a>
+            {% if features.news_digest %}
+              <a href="{% url 'quiz:current_affairs_articles' %}" class="{% block nav_current_affairs %}{% endblock %}">Daily Digest</a>
+            {% endif %}
             {% if user.is_authenticated %}
               <details class="nav-dropdown">
                 <summary>Study</summary>
@@ -40,7 +69,9 @@
                   <a href="{% url 'quiz:quiz_create' %}" class="{% block nav_upload %}{% endblock %}">New quiz</a>
                   <a href="{% url 'quiz:quizzes' %}" class="{% block nav_progress %}{% endblock %}">Quizzes</a>
                   <a href="{% url 'quiz:flashcard_list' %}" class="{% block nav_flashcards %}{% endblock %}">Flashcards</a>
-                  <a href="{% url 'quiz:topics_preview_list' %}" class="{% block nav_topics_preview %}{% endblock %}">Topics to Preview</a>
+                  {% if features.topics_preview %}
+                    <a href="{% url 'quiz:topics_preview_list' %}" class="{% block nav_topics_preview %}{% endblock %}">Topics to Preview</a>
+                  {% endif %}
                 </div>
               </details>
             {% endif %}
@@ -65,14 +96,6 @@
     </header>
 
     <main>
-      {% if messages %}
-      <div class="container">
-        {% for message in messages %}
-        <div class="page-message {% if message.tags %}page-message-{{ message.tags }}{% endif %}">{{ message }}</div>
-        {% endfor %}
-      </div>
-      {% endif %}
-
       {% block content %}{% endblock %}
     </main>
 
@@ -91,6 +114,117 @@
       </div>
     </footer>
   </div>
+
+  <div class="toast-stack" id="toastStack" aria-live="polite" aria-atomic="false">
+    {% for message in messages %}
+    <div class="toast toast-{{ message.tags|default:'info' }}" role="{% if message.level >= 40 %}alert{% else %}status{% endif %}">
+      <span class="toast-text">{{ message }}</span>
+      <button type="button" class="toast-close" aria-label="Dismiss">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      </button>
+    </div>
+    {% endfor %}
+  </div>
+
+  {# ---- Header: mobile menu + Study dropdown ---- #}
+  <script>
+    (function () {
+      var header = document.querySelector('.site-header');
+      var toggle = document.getElementById('navToggle');
+      var dropdown = header.querySelector('.nav-dropdown');
+      var mobile = window.matchMedia('(max-width: 820px)');
+
+      function isOpen() { return header.classList.contains('is-menu-open'); }
+
+      function setOpen(open) {
+        header.classList.toggle('is-menu-open', open);
+        toggle.setAttribute('aria-expanded', String(open));
+        toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+        // In the mobile panel the Study links are always shown expanded
+        if (dropdown && mobile.matches) dropdown.open = open;
+      }
+
+      toggle.addEventListener('click', function () { setOpen(!isOpen()); });
+
+      document.addEventListener('keydown', function (e) {
+        if (e.key !== 'Escape') return;
+        if (isOpen()) {
+          setOpen(false);
+          toggle.focus();
+        } else if (dropdown && dropdown.open) {
+          dropdown.open = false;
+        }
+      });
+
+      document.addEventListener('click', function (e) {
+        // Mobile: tap outside the panel closes it
+        if (isOpen() && !header.contains(e.target)) setOpen(false);
+        // Desktop: click outside the Study dropdown closes it
+        if (!mobile.matches && dropdown && dropdown.open && !dropdown.contains(e.target)) dropdown.open = false;
+      });
+
+      // Rotating a tablet / resizing to desktop: reset to the normal nav
+      mobile.addEventListener('change', function () {
+        setOpen(false);
+        if (dropdown) dropdown.open = false;
+      });
+    })();
+  </script>
+
+  {# ---- Toasts ---- #}
+  <script>
+    (function () {
+      var stack = document.getElementById('toastStack');
+      var DURATION = { success: 5000, info: 5000, debug: 5000, warning: 8000, error: 8000 };
+
+      function levelOf(el) {
+        var m = el.className.match(/toast-(success|info|debug|warning|error)/);
+        return m ? m[1] : 'info';
+      }
+
+      function dismiss(el) {
+        if (el.classList.contains('is-leaving')) return;
+        el.classList.add('is-leaving');
+        el.addEventListener('animationend', function () { el.remove(); }, { once: true });
+        // Fallback if animations are disabled
+        setTimeout(function () { el.remove(); }, 400);
+      }
+
+      function arm(el) {
+        var remaining = DURATION[levelOf(el)] || 5000;
+        var timer, startedAt;
+
+        function start() { startedAt = Date.now(); timer = setTimeout(function () { dismiss(el); }, remaining); }
+        function pause() { clearTimeout(timer); remaining -= Date.now() - startedAt; }
+
+        el.querySelector('.toast-close').addEventListener('click', function () { dismiss(el); });
+        el.addEventListener('mouseenter', pause);
+        el.addEventListener('mouseleave', start);
+        el.addEventListener('focusin', pause);
+        el.addEventListener('focusout', start);
+        start();
+      }
+
+      Array.prototype.forEach.call(stack.querySelectorAll('.toast'), arm);
+
+      // For use from page scripts: showToast("Saved", "success")
+      window.showToast = function (text, level) {
+        level = level || 'info';
+        var el = document.createElement('div');
+        el.className = 'toast toast-' + level;
+        el.setAttribute('role', level === 'error' ? 'alert' : 'status');
+        el.innerHTML = '<span class="toast-text"></span>' +
+          '<button type="button" class="toast-close" aria-label="Dismiss">' +
+          '<svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>' +
+          '</button>';
+        el.querySelector('.toast-text').textContent = text;
+        stack.appendChild(el);
+        arm(el);
+      };
+    })();
+  </script>
 
   {% block extra_js %}{% endblock %}
 </body>

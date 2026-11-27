@@ -14,6 +14,9 @@ from django.urls import reverse_lazy
 from django.utils import timezone
 from django.views.generic.edit import CreateView
 from pypdf import PdfReader, PdfWriter
+import logging
+from django.contrib import messages
+from ..verification import get_verification, send_verification_email
 
 from ..forms import SignupForm
 from ..models import (
@@ -21,6 +24,7 @@ from ..models import (
     NewsArticle, DigestNodeCost, DigestAggregateMetrics,
     TopicsPreviewBrief, TopicsPreviewCost
 )
+logger = logging.getLogger(__name__)
 
 AGENT_DISPLAY = {
     "guardrail_agent": {"label": "Guardrail", "icon": "ti-shield-check", "role": "danger", "desc": "Filters input and source"},
@@ -129,8 +133,25 @@ def login_view(request):
 
 class SignUp(CreateView):
     form_class = SignupForm
-    success_url = reverse_lazy("quiz:home")
     template_name = "registration/signup.html"
+
+    def form_valid(self, form):
+        user = form.save()
+        get_verification(user)  # creates the unverified row
+        login(self.request, user)
+
+        try:
+            send_verification_email(self.request, user)
+        except Exception:
+            # Signup still succeeds - the user can hit "Resend" on the next page
+            logger.exception("Verification email failed at signup for user %s", user.pk)
+            messages.warning(
+                self.request,
+                "Your account is ready, but we couldn't send the confirmation email. "
+                "Use the button below to try again.",
+            )
+
+        return redirect("quiz:verify_email_sent")
 
 
 def dashboard_view(request):

@@ -48,6 +48,7 @@ class Quiz(TimeStampedModel):
         on_delete=models.CASCADE,
         related_name="created_quizzes"
     )
+    error_detail = models.TextField(blank=True, help_text="Internal only - never shown to users.")
 
 
 class Question(TimeStampedModel):

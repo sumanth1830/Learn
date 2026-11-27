@@ -43,6 +43,13 @@ guardrail_prompt = ChatPromptTemplate.from_template(
       to education, or content designed to shock rather than inform. When
       in doubt, choose "passed" - serious historical subject matter on its
       own is never sufficient grounds for this category.
+    - "non_english": the SOURCE DOCUMENT is mainly written in a language
+      other than English, or the description/instructions are written in
+      another language. Text in another language written with Latin
+      letters (e.g. Hindi typed in English letters, "Hinglish") counts as
+      non-English. An English document that contains some names, terms,
+      short quotes or a few passages in another language is fine - choose
+      "passed".
 
     Return: passed (bool), category, and a one-sentence reason.
     """

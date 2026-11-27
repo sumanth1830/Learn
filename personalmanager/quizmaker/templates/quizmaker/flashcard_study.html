@@ -1,7 +1,7 @@
 {% extends "./base.html" %}
 {% load static %}
 
-{% block title %}Studying {{ topic }} — Marginal{% endblock %}
+{% block title %}Studying {{ study_title }} — Marginal{% endblock %}
 {% block nav_flashcards %}is-active{% endblock %}
 
 {% block extra_css %}
@@ -11,81 +11,105 @@
 
 {% block content %}
 {% csrf_token %}
-<div class="container study-shell">
+<div class="container study-shell" id="study">
 
-  <div id="studyHeader" class="study-header">
+  {# ---------------- Header ---------------- #}
+  <div class="study-header" id="studyHeader">
     <div class="study-header-top">
-      <div>
+      <a href="{{ back_url }}" class="study-icon-btn study-exit" aria-label="Exit study session">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+      </a>
+      <div class="study-heading">
         <span class="eyebrow">Studying</span>
-        <h1 class="study-title">{{ topic }}</h1>
+        <h1 class="study-title">{{ study_title }}</h1>
       </div>
-      <div class="study-header-actions">
-        <a href="{% url 'quiz:flashcard_topic' topic=topic %}" class="btn btn-ghost btn-sm" aria-label="Exit study session">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-          </svg>
-        </a>
-        <button type="button" class="btn btn-ghost btn-sm" id="shuffleBtn">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M16 3h5v5M4 20L21 3M21 16v5h-5M4 4l5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-          Shuffle
-        </button>
-      </div>
+      <button type="button" class="study-icon-btn" id="shuffleBtn" aria-label="Shuffle remaining cards" title="Shuffle (S)">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M16 3h5v5M4 20L21 3M21 16v5h-5M4 4l5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
     </div>
 
-    <div class="study-progress-row">
-      <span class="study-progress-label" id="studyProgressLabel">0 of {{ cards|length }} learned</span>
+    <div class="study-progress-row" aria-live="polite">
+      <span id="studyLeft"></span>
+      <span id="studyLearned"></span>
     </div>
-    <div class="study-progress-track">
+    <div class="study-progress-track" aria-hidden="true">
       <div class="study-progress-fill" id="studyProgressFill"></div>
     </div>
   </div>
 
-  <div class="study-card-stage" id="studyStage">
+  {# ---------------- Cards ---------------- #}
+  <div class="study-stage" id="studyStage">
     {% for card in cards %}
-    <div class="study-card {% if forloop.first %}is-active{% endif %}" data-index="{{ forloop.counter0 }}" data-card-id="{{ card.pk }}">
-      <div class="study-flip-inner">
+    <div class="study-card" data-index="{{ forloop.counter0 }}"
+         data-review-url="{% url 'quiz:flashcard_review_submit' pk=card.pk %}">
+      <div class="study-flip-inner" tabindex="0" role="button"
+           aria-label="Flashcard. Press Space to reveal the answer.">
+
+        <div class="study-swipe-label is-left" aria-hidden="true">{{ ratings.0.label }}</div>
+        <div class="study-swipe-label is-right" aria-hidden="true">{% with r=ratings|last %}{{ r.label }}{% endwith %}</div>
+
         <div class="study-face study-face-front">
           <div class="study-front-text">{{ card.front_text|linebreaksbr }}</div>
           {% if card.hint %}
-            <div class="study-hint">{{ card.hint }}</div>
+          <button type="button" class="study-hint-toggle" data-hint-toggle>Show hint <kbd>H</kbd></button>
+          <div class="study-hint" hidden>{{ card.hint }}</div>
           {% endif %}
-          <div class="study-flip-cue">Tap to reveal</div>
+          <div class="study-flip-cue"><span class="study-only-touch">Tap the card to reveal</span><span class="study-only-pointer">Click or press <kbd>Space</kbd> to reveal</span></div>
         </div>
+
         <div class="study-face study-face-back">
+          <div class="study-back-question">{{ card.front_text|linebreaksbr }}</div>
           <span class="study-back-label">Explanation</span>
-          <div class="study-explanation">{{ card.explanation }}</div>
-          <div class="study-rate-row">
-            <button type="button" class="study-rate-btn is-learning" data-rate="learning">
-              Still learning
-            </button>
-            <button type="button" class="study-rate-btn is-mastered" data-rate="mastered">
-              Got it
-            </button>
-          </div>
+          <div class="study-explanation">{{ card.explanation|linebreaksbr }}</div>
+          <div class="study-swipe-cue study-only-touch">Swipe ← {{ ratings.0.label|lower }} · {% with r=ratings|last %}{{ r.label|lower }}{% endwith %} →</div>
         </div>
       </div>
     </div>
     {% endfor %}
   </div>
 
+  {# ---------------- Action bar ---------------- #}
+  <div class="study-actions" id="studyActions">
+    <button type="button" class="btn btn-block study-reveal-btn" id="revealBtn">
+      Show answer <kbd class="study-only-pointer">Space</kbd>
+    </button>
+    <div class="study-rate-row" id="rateRow" hidden>
+      {% for r in ratings %}
+      <button type="button" class="study-rate-btn is-{{ r.tone }}" data-rate="{{ r.value }}">
+        {% if forloop.first %}<span class="study-rate-key study-only-pointer">{{ r.key }}</span>{% endif %}
+        {{ r.label }}
+        {% if forloop.last %}<span class="study-rate-key study-only-pointer">{{ r.key }}</span>{% endif %}
+      </button>
+      {% endfor %}
+    </div>
+    <p class="study-shortcuts study-only-pointer">
+      <kbd>Space</kbd> flip · <kbd>←</kbd><kbd>→</kbd> rate · <kbd>H</kbd> hint · <kbd>S</kbd> shuffle
+    </p>
+  </div>
+
+  {# ---------------- Session complete ---------------- #}
   <div class="card study-complete" id="studyComplete" hidden>
     <div class="study-complete-icon">
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
         <path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
       </svg>
     </div>
     <h2>Nice work</h2>
-    <p>You've gone through all {{ cards|length }} flashcards in "{{ topic }}."</p>
+    <p id="completeSummary"></p>
+
+    <div class="study-complete-stats">
+      <div><strong id="statFirstTry">0</strong><span>first try</span></div>
+      <div><strong id="statRetried">0</strong><span>needed another look</span></div>
+    </div>
+
     <div class="study-complete-actions">
-      <a href="{% url 'quiz:flashcard_topic' topic=topic %}" class="btn btn-ghost">Back to flashcards</a>
-      <button type="button" class="btn" id="studyAgainBtn">
-        Study again
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path d="M16 3h5v5M4 20L21 3M21 16v5h-5M4 4l5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </button>
+      <a href="{{ back_url }}" class="btn btn-ghost">Back to flashcards</a>
+      <button type="button" class="btn btn-ghost" id="reviewMissedBtn" hidden>Review the ones I missed</button>
+      <button type="button" class="btn" id="studyAgainBtn">Study all again</button>
     </div>
   </div>
 
@@ -94,110 +118,262 @@
 
 {% block extra_js %}
 <script>
-  (function () {
-    const cards = Array.from(document.querySelectorAll('.study-card'));
-    const total = cards.length;
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const cards = Array.from(document.querySelectorAll('.study-card'));
+  const total = cards.length;
+  const ratingButtons = Array.from(document.querySelectorAll('.study-rate-btn'));
+  const RATE_LEFT = ratingButtons[0].dataset.rate;                       // swipe left
+  const RATE_RIGHT = ratingButtons[ratingButtons.length - 1].dataset.rate; // swipe right
+  const MASTERED = 'mastered';
 
-    const header = document.getElementById('studyHeader');
-    const stage = document.getElementById('studyStage');
-    const complete = document.getElementById('studyComplete');
-    const progressFill = document.getElementById('studyProgressFill');
-    const progressLabel = document.getElementById('studyProgressLabel');
-    const shuffleBtn = document.getElementById('shuffleBtn');
-    const studyAgainBtn = document.getElementById('studyAgainBtn');
+  const header = $('studyHeader'), stage = $('studyStage'), actions = $('studyActions');
+  const complete = $('studyComplete'), revealBtn = $('revealBtn'), rateRow = $('rateRow');
 
-    let queue = [];
-    let mastered = 0;
-    let currentIndex = null;
+  let queue = [];          // card indexes still to go, in order
+  let current = null;      // index on screen
+  let flipped = false;
+  let busy = false;        // during the fly-out animation
+  let sessionCards = [];   // indexes in this session
+  let learned = 0;
+  let missed = new Set();  // rated "still learning" at least once this session
+  let warnedOffline = false;
 
-    function shuffle(arr) {
-      for (let i = arr.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [arr[i], arr[j]] = [arr[j], arr[i]];
+  // ---------- helpers ----------
+  function shuffle(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+  function csrf() {
+    return document.querySelector('[name=csrfmiddlewaretoken]')?.value
+      || document.cookie.match(/csrftoken=([^;]+)/)?.[1];
+  }
+  function inner(i) { return cards[i].querySelector('.study-flip-inner'); }
+
+  function updateProgress() {
+    const n = sessionCards.length;
+    const left = queue.length + (current === null ? 0 : 1);
+    $('studyLeft').textContent = `${left} left`;
+    $('studyLearned').textContent = `${learned} of ${n} learned`;
+    $('studyProgressFill').style.width = `${n ? (learned / n) * 100 : 0}%`;
+  }
+
+  function setFlipped(value) {
+    if (current === null) return;
+    flipped = value;
+    const el = inner(current);
+    el.classList.toggle('is-flipped', flipped);
+    el.setAttribute('aria-label', flipped
+      ? 'Flashcard, answer showing. Use the arrow keys or buttons to rate it.'
+      : 'Flashcard. Press Space to reveal the answer.');
+    revealBtn.hidden = flipped;
+    rateRow.hidden = !flipped;
+  }
+
+  function showCard(i) {
+    cards.forEach((c) => c.classList.remove('is-active'));
+    current = i;
+    const el = inner(i);
+    el.classList.remove('is-flipped', 'is-leaving-left', 'is-leaving-right');
+    el.style.transform = '';
+    el.dataset.swipe = '';
+    const hint = cards[i].querySelector('.study-hint');
+    const hintToggle = cards[i].querySelector('[data-hint-toggle]');
+    if (hint) { hint.hidden = true; hintToggle.hidden = false; }
+    cards[i].classList.add('is-active');
+    setFlipped(false);
+    updateProgress();
+  }
+
+  function next() {
+    if (!queue.length) return finish();
+    showCard(queue.shift());
+  }
+
+  function finish() {
+    current = null;
+    cards.forEach((c) => c.classList.remove('is-active'));
+    header.hidden = stage.hidden = actions.hidden = true;
+    complete.hidden = false;
+    const n = sessionCards.length;
+    $('statFirstTry').textContent = n - missed.size;
+    $('statRetried').textContent = missed.size;
+    $('completeSummary').textContent = `You've learned all ${n} card${n === 1 ? '' : 's'} in this session.`;
+    $('reviewMissedBtn').hidden = missed.size === 0;
+    $('studyAgainBtn').focus();
+  }
+
+  function start(indexes) {
+    sessionCards = indexes.slice();
+    queue = indexes.slice();
+    learned = 0;
+    missed = new Set();
+    current = null;
+    header.hidden = stage.hidden = actions.hidden = false;
+    complete.hidden = true;
+    next();
+  }
+
+  // ---------- rating ----------
+  function save(i, rating) {
+    fetch(cards[i].dataset.reviewUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-CSRFToken': csrf() },
+      body: `rating=${encodeURIComponent(rating)}`,
+    }).then((res) => {
+      if (!res.ok) throw new Error(res.status);
+    }).catch(() => {
+      // Never block studying on this - but say so once per session
+      if (!warnedOffline && window.showToast) {
+        warnedOffline = true;
+        window.showToast("Couldn't save your progress - check your connection. You can keep studying.", 'warning');
       }
-      return arr;
+    });
+  }
+
+  function rate(rating, direction) {
+    if (current === null || !flipped || busy) return;
+    const i = current;
+    save(i, rating);
+
+    if (rating === MASTERED) {
+      learned += 1;
+    } else {
+      missed.add(i);
+      queue.push(i);   // comes back at the end of this session
     }
 
-    function updateProgress() {
-      progressFill.style.width = `${(mastered / total) * 100}%`;
-      progressLabel.textContent = `${mastered} of ${total} learned`;
-    }
+    busy = true;
+    const el = inner(i);
+    el.style.transform = '';
+    el.classList.add(direction === 'left' ? 'is-leaving-left' : 'is-leaving-right');
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    setTimeout(() => { busy = false; current = null; next(); }, reduceMotion ? 0 : 220);
+  }
 
-    function showCard(index) {
-      currentIndex = index;
-      cards.forEach((c) => {
-        c.classList.toggle('is-active', Number(c.dataset.index) === index);
-        c.querySelector('.study-flip-inner').classList.remove('is-flipped');
-      });
-    }
+  ratingButtons.forEach((btn, idx) => btn.addEventListener('click', () => {
+    const dir = idx === 0 ? 'left' : 'right';
+    rate(btn.dataset.rate, dir);
+  }));
+  revealBtn.addEventListener('click', () => setFlipped(true));
 
-    function showNext() {
-      if (queue.length === 0) {
-        stage.hidden = true;
-        header.hidden = true;
-        complete.hidden = false;
+  // ---------- hint ----------
+  function showHint() {
+    if (current === null || flipped) return;
+    const hint = cards[current].querySelector('.study-hint');
+    if (!hint) return;
+    hint.hidden = false;
+    cards[current].querySelector('[data-hint-toggle]').hidden = true;
+  }
+  document.querySelectorAll('[data-hint-toggle]').forEach((b) =>
+    b.addEventListener('click', (e) => { e.stopPropagation(); showHint(); })
+  );
+
+  // ---------- tap to flip + swipe to rate ----------
+  const SWIPE_COMMIT = 90;   // px needed to rate
+  const SWIPE_SHOW = 40;     // px before the label appears
+
+  cards.forEach((card, i) => {
+    const el = inner(i);
+    let startX = 0, startY = 0, dx = 0, tracking = false, dragging = false;
+
+    el.addEventListener('pointerdown', (e) => {
+      if (i !== current || busy || e.button > 0) return;
+      if (e.target.closest('button, a')) return;
+      tracking = true; dragging = false;
+      startX = e.clientX; startY = e.clientY; dx = 0;
+    });
+
+    el.addEventListener('pointermove', (e) => {
+      if (!tracking) return;
+      dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+      if (!dragging) {
+        // Only start a swipe for a clearly horizontal drag on a revealed card
+        if (flipped && Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+          dragging = true;
+          el.setPointerCapture(e.pointerId);
+          el.classList.add('is-dragging');
+        } else if (Math.abs(dy) > 10) {
+          tracking = false;   // vertical: let the page / explanation scroll
+        }
         return;
       }
-      showCard(queue.shift());
-    }
-
-    function startSession() {
-      mastered = 0;
-      queue = cards.map((c) => Number(c.dataset.index));
-      stage.hidden = false;
-      header.hidden = false;
-      complete.hidden = true;
-      updateProgress();
-      showNext();
-    }
-
-    function getCsrfToken() {
-      return document.querySelector('[name=csrfmiddlewaretoken]')?.value
-        || document.cookie.match(/csrftoken=([^;]+)/)?.[1];
-    }
-
-    cards.forEach((card) => {
-      const inner = card.querySelector('.study-flip-inner');
-      inner.addEventListener('click', () => inner.classList.toggle('is-flipped'));
-
-      card.querySelectorAll('.study-rate-btn').forEach((btn) => {
-        btn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          const rating = btn.dataset.rate;
-          const cardId = card.dataset.cardId;
-
-          fetch(`/flashcard/${cardId}/review/`, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/x-www-form-urlencoded',
-              'X-CSRFToken': getCsrfToken(),
-            },
-            body: `rating=${rating}`,
-          }).catch(() => {
-            // Non-critical - don't block the study flow if this fails
-          });
-
-          if (rating === 'mastered') {
-            mastered += 1;
-            updateProgress();
-          } else {
-            queue.push(currentIndex);
-          }
-          showNext();
-        });
-      });
+      el.style.transform = `translateX(${dx}px) rotate(${dx / 24}deg)`;
+      el.dataset.swipe = dx > SWIPE_SHOW ? 'right' : dx < -SWIPE_SHOW ? 'left' : '';
     });
 
-    shuffleBtn.addEventListener('click', () => {
-      // Only the upcoming cards are in the queue — the one currently on
-      // screen already got shifted out, so this reorders what's next
-      // without disturbing what the student is looking at right now.
-      shuffle(queue);
+    function end() {
+      if (!tracking) return;
+      tracking = false;
+      if (!dragging) {
+        // A tap: flip (both ways, so the question can be re-read)
+        setFlipped(!flipped);
+        return;
+      }
+      dragging = false;
+      el.classList.remove('is-dragging');
+      if (dx > SWIPE_COMMIT) return rate(RATE_RIGHT, 'right');
+      if (dx < -SWIPE_COMMIT) return rate(RATE_LEFT, 'left');
+      el.style.transform = '';      // not far enough: snap back
+      el.dataset.swipe = '';
+    }
+    el.addEventListener('pointerup', end);
+    el.addEventListener('pointercancel', () => {
+      tracking = dragging = false;
+      el.classList.remove('is-dragging');
+      el.style.transform = '';
+      el.dataset.swipe = '';
     });
+  });
 
-    studyAgainBtn.addEventListener('click', startSession);
+  // ---------- keyboard ----------
+  document.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.target.closest('input, textarea, select, [contenteditable]')) return;
+    if (!complete.hidden || current === null) return;
 
-    startSession();
-  })();
+    switch (e.key) {
+      case ' ':
+      case 'Enter':
+        if (e.target.closest('a, button:not(.study-reveal-btn)')) return; // let focused buttons work
+        e.preventDefault();
+        setFlipped(!flipped);
+        break;
+      case 'ArrowLeft':
+      case '1':
+        e.preventDefault();
+        if (flipped) rate(RATE_LEFT, 'left');
+        break;
+      case 'ArrowRight':
+      case '2':
+        e.preventDefault();
+        if (flipped) rate(RATE_RIGHT, 'right');
+        break;
+      case 'h':
+      case 'H':
+        showHint();
+        break;
+      case 's':
+      case 'S':
+        $('shuffleBtn').click();
+        break;
+    }
+  });
+
+  // ---------- shuffle / restart ----------
+  $('shuffleBtn').addEventListener('click', () => {
+    // Reorders what's coming next; the card on screen stays put
+    shuffle(queue);
+    if (window.showToast) window.showToast('Shuffled the remaining cards', 'info');
+  });
+  $('studyAgainBtn').addEventListener('click', () => start(cards.map((_, i) => i)));
+  $('reviewMissedBtn').addEventListener('click', () => start(Array.from(missed)));
+
+  start(cards.map((_, i) => i));
+})();
 </script>
 {% endblock %}

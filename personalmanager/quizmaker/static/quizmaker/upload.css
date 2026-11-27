@@ -195,6 +195,49 @@
   text-decoration: underline;
 }
 
+.quota-pill {
+  display: inline-block;
+  margin-top: 14px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--color-primary-soft);
+  color: var(--color-primary-dark);
+  font-size: var(--step--1);
+  font-weight: 700;
+}
+.quota-pill.is-low   { background: var(--color-accent-soft); color: var(--color-accent-dark); }
+.quota-pill.is-empty { background: var(--color-error-soft);  color: #8E3027; }
+
+.quota-empty { text-align: center; }
+.quota-empty h2 { margin-bottom: 8px; }
+.quota-empty-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-top: 22px;
+}
+
+.quota-countdown {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+.quota-sep { margin: 0 4px; opacity: 0.6; }
+
+#generateBtn.is-loading {
+  cursor: progress;
+  opacity: 0.85;
+}
+#generateBtn.is-loading svg {
+  animation: btn-nudge 0.9s var(--ease) infinite alternate;
+}
+@keyframes btn-nudge { to { transform: translateX(4px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  #generateBtn.is-loading svg { animation: none; }
+}
+
 @media (max-width: 560px) {
   .upload-card { padding: 24px; }
   .upload-options {

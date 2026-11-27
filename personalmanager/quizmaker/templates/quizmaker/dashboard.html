@@ -55,7 +55,7 @@
       <img src="{% static 'quizmaker/pipeline_architecture.svg' %}" alt="Marginal pipeline architecture" class="dash-flow-diagram">
     </div>
 
-    <div class="dash-pipeline-group">
+      <div class="dash-pipeline-group">
       <h3 class="dash-pipeline-group-title">Quiz generation pipeline</h3>
       <div class="dash-flow-grid dash-flow-grid-compact">
 
@@ -114,90 +114,92 @@
 
       </div>
     </div>
+    {% if features.news_digest %}
+      <div class="dash-pipeline-group">
+        <h3 class="dash-pipeline-group-title">Daily digest pipeline</h3>
 
-    <div class="dash-pipeline-group">
-      <h3 class="dash-pipeline-group-title">Daily digest pipeline</h3>
+        <div class="dash-mini-stats">
+          <div class="dash-mini-stat">
+            <span class="dash-mini-number">{{ digest_summary.total_digests|default:0 }}</span>
+            <span class="dash-mini-label">digests generated</span>
+          </div>
+          <div class="dash-mini-stat">
+            <span class="dash-mini-number">${{ digest_summary.avg_total_cost|floatformat:4|default:"0.0000" }}</span>
+            <span class="dash-mini-label">avg. cost per digest</span>
+          </div>
+          <div class="dash-mini-stat">
+            <span class="dash-mini-number">{{ digest_summary.avg_groups_approved|floatformat:1|default:0 }}</span>
+            <span class="dash-mini-label">avg. ministries approved</span>
+          </div>
+          <div class="dash-mini-stat">
+            <span class="dash-mini-number">{{ digest_summary.avg_time|floatformat:0|default:0 }}s</span>
+            <span class="dash-mini-label">avg. generation time</span>
+          </div>
+        </div>
 
-      <div class="dash-mini-stats">
-        <div class="dash-mini-stat">
-          <span class="dash-mini-number">{{ digest_summary.total_digests|default:0 }}</span>
-          <span class="dash-mini-label">digests generated</span>
+        <div class="dash-flow-grid dash-flow-grid-compact">
+          {% for stat in digest_node_stats %}
+          <div class="dash-flow-card is-pro">
+            <div class="dash-flow-label">{{ stat.display_name }}</div>
+            <div class="dash-flow-stats">${{ stat.avg_cost }}<br>{{ stat.avg_prompt_tokens }} in · {{ stat.avg_completion_tokens }} out</div>
+          </div>
+          {% endfor %}
         </div>
-        <div class="dash-mini-stat">
-          <span class="dash-mini-number">${{ digest_summary.avg_total_cost|floatformat:4|default:"0.0000" }}</span>
-          <span class="dash-mini-label">avg. cost per digest</span>
-        </div>
-        <div class="dash-mini-stat">
-          <span class="dash-mini-number">{{ digest_summary.avg_groups_approved|floatformat:1|default:0 }}</span>
-          <span class="dash-mini-label">avg. ministries approved</span>
-        </div>
-        <div class="dash-mini-stat">
-          <span class="dash-mini-number">{{ digest_summary.avg_time|floatformat:0|default:0 }}s</span>
-          <span class="dash-mini-label">avg. generation time</span>
+
+        <div class="dash-article-funnel">
+          <div class="dash-funnel-stat">
+            <span class="dash-stat-value">{{ total_ingested }}</span>
+            <span class="dash-stat-label">articles ingested</span>
+          </div>
+          <span class="dash-funnel-arrow">→</span>
+          <div class="dash-funnel-stat">
+            <span class="dash-stat-value">{{ total_included }}</span>
+            <span class="dash-stat-label">included in digests</span>
+          </div>
+          <span class="dash-funnel-arrow">→</span>
+          <div class="dash-funnel-stat">
+            <span class="dash-stat-value">{{ total_excluded }}</span>
+            <span class="dash-stat-label">filtered out</span>
+          </div>
         </div>
       </div>
+    {% endif %}
+    {% if features.topics_preview %}
+      <div class="dash-pipeline-group">
+        <h3 class="dash-pipeline-group-title">Topics to Preview pipeline</h3>
 
-      <div class="dash-flow-grid dash-flow-grid-compact">
-        {% for stat in digest_node_stats %}
-        <div class="dash-flow-card is-pro">
-          <div class="dash-flow-label">{{ stat.display_name }}</div>
-          <div class="dash-flow-stats">${{ stat.avg_cost }}<br>{{ stat.avg_prompt_tokens }} in · {{ stat.avg_completion_tokens }} out</div>
+        <div class="dash-mini-stats">
+          <div class="dash-mini-stat">
+            <span class="dash-mini-number">{{ topics_preview_summary.total_briefs|default:0 }}</span>
+            <span class="dash-mini-label">briefs generated</span>
+          </div>
+          <div class="dash-mini-stat">
+            <span class="dash-mini-number">${{ topics_preview_summary.avg_cost|floatformat:4|default:"0.0000" }}</span>
+            <span class="dash-mini-label">avg. cost per brief</span>
+          </div>
+          <div class="dash-mini-stat">
+            <span class="dash-mini-number">{{ topics_preview_summary.avg_time|floatformat:1|default:0 }}s</span>
+            <span class="dash-mini-label">avg. generation time</span>
+          </div>
+          <div class="dash-mini-stat">
+            <span class="dash-mini-number">{{ total_questions_covered }}</span>
+            <span class="dash-mini-label">questions explained</span>
+          </div>
         </div>
-        {% endfor %}
-      </div>
 
-      <div class="dash-article-funnel">
-        <div class="dash-funnel-stat">
-          <span class="dash-stat-value">{{ total_ingested }}</span>
-          <span class="dash-stat-label">articles ingested</span>
-        </div>
-        <span class="dash-funnel-arrow">→</span>
-        <div class="dash-funnel-stat">
-          <span class="dash-stat-value">{{ total_included }}</span>
-          <span class="dash-stat-label">included in digests</span>
-        </div>
-        <span class="dash-funnel-arrow">→</span>
-        <div class="dash-funnel-stat">
-          <span class="dash-stat-value">{{ total_excluded }}</span>
-          <span class="dash-stat-label">filtered out</span>
-        </div>
-      </div>
-    </div>
-
-    <div class="dash-pipeline-group">
-      <h3 class="dash-pipeline-group-title">Topics to Preview pipeline</h3>
-
-      <div class="dash-mini-stats">
-        <div class="dash-mini-stat">
-          <span class="dash-mini-number">{{ topics_preview_summary.total_briefs|default:0 }}</span>
-          <span class="dash-mini-label">briefs generated</span>
-        </div>
-        <div class="dash-mini-stat">
-          <span class="dash-mini-number">${{ topics_preview_summary.avg_cost|floatformat:4|default:"0.0000" }}</span>
-          <span class="dash-mini-label">avg. cost per brief</span>
-        </div>
-        <div class="dash-mini-stat">
-          <span class="dash-mini-number">{{ topics_preview_summary.avg_time|floatformat:1|default:0 }}s</span>
-          <span class="dash-mini-label">avg. generation time</span>
-        </div>
-        <div class="dash-mini-stat">
-          <span class="dash-mini-number">{{ total_questions_covered }}</span>
-          <span class="dash-mini-label">questions explained</span>
+        <div class="dash-article-funnel">
+          <div class="dash-funnel-stat">
+            <span class="dash-stat-value">{{ total_questions_covered }}</span>
+            <span class="dash-stat-label">explained</span>
+          </div>
+          <span class="dash-funnel-arrow">→</span>
+          <div class="dash-funnel-stat">
+            <span class="dash-stat-value">{{ total_questions_skipped }}</span>
+            <span class="dash-stat-label">skipped (insufficient context)</span>
+          </div>
         </div>
       </div>
-
-      <div class="dash-article-funnel">
-        <div class="dash-funnel-stat">
-          <span class="dash-stat-value">{{ total_questions_covered }}</span>
-          <span class="dash-stat-label">explained</span>
-        </div>
-        <span class="dash-funnel-arrow">→</span>
-        <div class="dash-funnel-stat">
-          <span class="dash-stat-value">{{ total_questions_skipped }}</span>
-          <span class="dash-stat-label">skipped (insufficient context)</span>
-        </div>
-      </div>
-    </div>
+    {% endif %}
   </div>
 
   <!-- 3 & 4 side by side on wide screens -->

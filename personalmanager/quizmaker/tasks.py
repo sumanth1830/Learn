@@ -17,6 +17,9 @@ from quizmaker.pib_ingestion import poll_pib_feed
 from quizmaker.rag_chunking import save_chunks_for_source_text
 from .digest_tasks import generate_daily_digest_task, retry_daily_digest_task
 from .topics_preview_tasks import generate_topics_preview_task
+from django.conf import settings
+import logging
+logger = logging.getLogger(__name__)
 
 
 GUARDRAIL_USER_MESSAGES = {
@@ -25,12 +28,33 @@ GUARDRAIL_USER_MESSAGES = {
     "off_topic": "Your instructions included something unrelated to creating a quiz. Please revise and try again.",
     "profanity": "Your request couldn't be processed as written. Please revise and try again.",
     "inappropriate_source": "The uploaded document doesn't look like educational material we can build a quiz from. Please try a different file.",
+    "non_english": "Marginal currently supports English material only. Please upload a document in English and write any instructions in English.",
 }
 
 SAFETY_USER_MESSAGES = {
     "gratuitous_detail": "We weren't able to generate an appropriately-toned quiz from this material. Please try again or use a different source document.",
     "tone_mismatch": "We weren't able to generate an appropriately-toned quiz from this material. Please try again or use a different source document.",
 }
+
+FAILURE_USER_MESSAGES = {
+    "generation_error": "Something went wrong on our side while generating your quiz. Please try again in a few minutes.",
+    "timeout": "Generation took too long and was stopped. Try a shorter document or fewer questions.",
+    "resume_timeout": "Resuming took too long and was stopped. Please try creating the quiz again.",
+    "save_error": "Your quiz was generated but we couldn't save it. Please try creating it again.",
+    "read_error": "We couldn't read that PDF. Make sure it has selectable text (not scanned pages) and try again.",
+    "blocked": "We couldn't create a quiz from this request. Please revise it or try a different document.",
+}
+
+
+def _fail(quiz, status, message_key, detail=""):
+    """Every failure goes through here: users get a standard message,
+    the technical detail goes to error_detail (admin) and the logs."""
+    quiz.status = status
+    quiz.error_message = FAILURE_USER_MESSAGES[message_key]
+    quiz.error_detail = str(detail)[:5000]
+    quiz.save(update_fields=["status", "error_message", "error_detail"])
+    if detail:
+        logger.error("[quiz %s] %s (%s): %s", quiz.pk, status, message_key, detail)
 
 
 def extract_text_from_pdf(pdf_path):
@@ -246,24 +270,18 @@ def _finalize_quiz_generation(quiz, final_state, trace_id, node_breakdown, total
             quiz.save(update_fields=["status"])
 
         except Exception as e:
-            quiz.status = "FAILED_API_ERROR"
-            quiz.error_message = f"Quiz was generated but couldn't be saved: {e}"
-            quiz.save(update_fields=["status", "error_message"])
+            _fail(quiz, "FAILED_API_ERROR", "save_error", repr(e))
 
     elif end_reason == "guardrail_blocked":
         category = final_state.get("guardrail_category")
         quiz.status = "FAILED_BLOCKED"
-        quiz.error_message = GUARDRAIL_USER_MESSAGES.get(
-            category, final_state.get("guardrail_reason", "")
-        )
+        quiz.error_message = GUARDRAIL_USER_MESSAGES.get(category, FAILURE_USER_MESSAGES["blocked"])
         quiz.save(update_fields=["status", "error_message"])
 
     elif end_reason == "safety check failed":
         category = final_state.get("safety_category")
         quiz.status = "FAILED_BLOCKED"
-        quiz.error_message = SAFETY_USER_MESSAGES.get(
-            category, final_state.get("safety_reason", "")
-        )
+        quiz.error_message = SAFETY_USER_MESSAGES.get(category, FAILURE_USER_MESSAGES["blocked"])
         quiz.save(update_fields=["status", "error_message"])
 
     elif end_reason in ("structural checks exhausted", "evaluator attempts exhausted"):
@@ -271,10 +289,9 @@ def _finalize_quiz_generation(quiz, final_state, trace_id, node_breakdown, total
         quiz.error_message = "We weren't able to generate a satisfactory quiz after several attempts. You can try again."
         quiz.save(update_fields=["status", "error_message"])
 
+
     else:
-        quiz.status = "FAILED_API_ERROR"
-        quiz.error_message = f"Unexpected end state: {end_reason!r}"
-        quiz.save(update_fields=["status", "error_message"])
+        _fail(quiz, "FAILED_API_ERROR", "generation_error", f"Unexpected end state: {end_reason!r}")
 
 
 def _record_crash(quiz, final_state, trace_id, node_breakdown, total_cost, total_time_seconds, attempt_id, crash_type):
@@ -359,13 +376,12 @@ def _run_quiz_generation(quiz, source_text):
             )
 
     if crashed:
-        _record_crash(quiz, final_state, trace_id, node_breakdown, total_cost, total_time_seconds, attempt_id, crash_type)
-        quiz.status = "FAILED_API_ERROR"
-        quiz.error_message = (
-            "Generation took too long and was stopped. Try a shorter document or fewer questions."
-            if crash_type == "timeout" else str(crash_exception)
-        )
-        quiz.save(update_fields=["status", "error_message"])
+        _record_crash(quiz, final_state, trace_id, node_breakdown, total_cost, total_time_seconds, attempt_id,
+                      crash_type)
+        if crash_type == "timeout":
+            _fail(quiz, "FAILED_API_ERROR", "timeout", "SoftTimeLimitExceeded")
+        else:
+            _fail(quiz, "FAILED_API_ERROR", "generation_error", repr(crash_exception))
         raise crash_exception if crash_type == "exception" else SoftTimeLimitExceeded()
 
     _finalize_quiz_generation(quiz, final_state, trace_id, node_breakdown, total_cost, total_time_seconds, attempt_id)
@@ -404,19 +420,18 @@ def generate_quiz_task(quiz_id, file_key):
 
         source_text = extract_text_from_pdf(local_path)
         SourceText.objects.create(quiz=quiz, source_text=source_text)
-        try:
-            save_chunks_for_source_text(
-                source_text=SourceText.objects.get(quiz=quiz),
-                user=quiz.creator,
-                topic_name=quiz.quiz_topic,
-            )
-        except Exception as e:
-            print(f"[quiz {quiz_id}] chunking/embedding failed, continuing anyway: {e}")
+        if settings.FEATURES["topics_preview"]:
+            try:
+                save_chunks_for_source_text(
+                    source_text=SourceText.objects.get(quiz=quiz),
+                    user=quiz.creator,
+                    topic_name=quiz.quiz_topic,
+                )
+            except Exception as e:
+                print(f"[quiz {quiz_id}] chunking/embedding failed, continuing anyway: {e}")
 
     except Exception as e:
-        quiz.status = "FAILED_API_ERROR"
-        quiz.error_message = f"Couldn't read the uploaded document: {e}"
-        quiz.save(update_fields=["status", "error_message"])
+        _fail(quiz, "FAILED_API_ERROR", "read_error", repr(e))
         return
     finally:
         if using_bucket:
@@ -515,13 +530,12 @@ def resume_quiz_task(quiz_id):
             )
 
     if crashed:
-        _record_crash(quiz, final_state, trace_id, node_breakdown, total_cost, total_time_seconds, thread_id, crash_type)
-        quiz.status = "FAILED_API_ERROR"
-        quiz.error_message = (
-            "Resuming took too long and was stopped."
-            if crash_type == "timeout" else str(crash_exception)
-        )
-        quiz.save(update_fields=["status", "error_message"])
+        _record_crash(quiz, final_state, trace_id, node_breakdown, total_cost, total_time_seconds, thread_id,
+                      crash_type)
+        if crash_type == "timeout":
+            _fail(quiz, "FAILED_API_ERROR", "resume_timeout", "SoftTimeLimitExceeded")
+        else:
+            _fail(quiz, "FAILED_API_ERROR", "generation_error", repr(crash_exception))
         raise crash_exception if crash_type == "exception" else SoftTimeLimitExceeded()
 
     _finalize_quiz_generation(quiz, final_state, trace_id, node_breakdown, total_cost, total_time_seconds, thread_id)
