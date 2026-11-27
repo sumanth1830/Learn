@@ -67,6 +67,8 @@ FEATURES = {
     "topics_preview": env_flag("FEATURE_TOPICS_PREVIEW"),
 }
 
+QUIZ_DAILY_LIMIT = int(os.getenv("QUIZ_DAILY_LIMIT", "3"))
+
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",

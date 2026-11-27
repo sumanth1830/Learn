@@ -16,10 +16,30 @@
     <span class="eyebrow">New quiz</span>
     <h1>Turn your notes into a <span class="highlight">quiz<svg width="120" height="20" viewBox="0 0 120 20" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M2 14.5C2 14.5 20 8 60 9C90 9.7 110 13 118 11.5" stroke="currentColor" stroke-width="11" stroke-linecap="round"/></svg></span></h1>
     <p>Upload a PDF and tell us what you're studying for — we'll generate questions tailored to it.</p>
-    <div class="dropzone-hint">One PDF with selectable text — not scanned or handwritten pages — best under 8-15 pages</div>
+    <div class="dropzone-hint">One PDF with selectable text — not scanned or handwritten pages — best under 8-20 pages</div>
+    {% if not quota.exempt %}
+    <div class="quota-pill {% if quota.remaining == 0 %}is-empty{% elif quota.remaining == 1 %}is-low{% endif %}">
+      {{ quota.remaining }} of {{ quota.limit }} quizzes left today
+      <span class="quota-sep">·</span>
+      resets in <span class="quota-countdown" data-seconds="{{ quota.resets_in_seconds }}">{{ quota.resets_in }}</span>
+    </div>
+    {% endif %}
   </div>
 
-  <form class="card upload-card" method="post" enctype="multipart/form-data" novalidate>
+  {% if quota.remaining == 0 %}
+  <div class="card upload-card quota-empty">
+    <h2>That's all for today</h2>
+        <p>You've created {{ quota.limit }} quizzes today. You can create more in
+      <strong class="quota-countdown" data-seconds="{{ quota.resets_in_seconds }}">{{ quota.resets_in }}</strong>.</p>
+    <p class="field-hint">Meanwhile, you can retake a quiz or review your flashcards.</p>
+    <div class="quota-empty-actions">
+      <a href="{% url 'quiz:quizzes' %}" class="btn btn-ghost">Your quizzes</a>
+      <a href="{% url 'quiz:flashcard_list' %}" class="btn">Study flashcards</a>
+    </div>
+  </div>
+  {% else %}
+
+    <form class="card upload-card" id="quizForm" method="post" enctype="multipart/form-data" novalidate>
     {% csrf_token %}
 
     {% if form.non_field_errors %}
@@ -174,7 +194,7 @@
 
     <div class="upload-submit">
       <button type="submit" class="btn btn-block" id="generateBtn" disabled>
-        Generate quiz
+        <span class="btn-label">Generate quiz</span>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
           <path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
@@ -190,12 +210,46 @@
     </div>
   </form>
 
+  {% endif %}
+
 </div>
 {% endblock %}
 
 {% block extra_js %}
+
 <script>
   (function () {
+    const els = document.querySelectorAll('.quota-countdown');
+    if (!els.length) return;
+
+    // Count down from an absolute end time, so a tab left in the
+    // background doesn't drift
+    const endsAt = Date.now() + (parseInt(els[0].dataset.seconds, 10) || 0) * 1000;
+    const pad = (n) => String(n).padStart(2, '0');
+
+    function tick() {
+      const left = Math.max(0, Math.round((endsAt - Date.now()) / 1000));
+      const h = Math.floor(left / 3600);
+      const m = Math.floor((left % 3600) / 60);
+      const s = left % 60;
+      const text = `${pad(h)}:${pad(m)}:${pad(s)}`;
+      els.forEach((el) => { el.textContent = text; });
+
+      if (left === 0) {
+        // New day - reload so the full quota (and the form) comes back
+        setTimeout(() => window.location.reload(), 1500);
+        return;
+      }
+      setTimeout(tick, 1000);
+    }
+    tick();
+  })();
+</script>
+
+<script>
+  (function () {
+    if (!document.getElementById('pdf-upload')) return;
+
     const dropzone = document.getElementById('dropzone');
     const fileInput = document.getElementById('pdf-upload');
     const fileRow = document.getElementById('dropzoneFile');
@@ -253,5 +307,34 @@
       }
     });
   })();
+
+  const form = document.getElementById('quizForm');
+  const btnLabel = generateBtn.querySelector('.btn-label');
+  let submitting = false;
+
+  form.addEventListener('submit', (e) => {
+    if (submitting) {
+      e.preventDefault();          // second click / Enter: ignore
+      return;
+    }
+    submitting = true;
+    generateBtn.disabled = true;
+    generateBtn.classList.add('is-loading');
+    generateBtn.setAttribute('aria-busy', 'true');
+    btnLabel.textContent = 'Uploading…';
+  });
+
+  // If the user comes back with the Back button, the browser may restore
+  // this page from cache with the button still locked - unlock it.
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted) {
+      submitting = false;
+      generateBtn.classList.remove('is-loading');
+      generateBtn.removeAttribute('aria-busy');
+      btnLabel.textContent = 'Generate quiz';
+      generateBtn.disabled = !fileInput.files.length;
+    }
+  });
+
 </script>
 {% endblock %}

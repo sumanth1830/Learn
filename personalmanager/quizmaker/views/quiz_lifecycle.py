@@ -14,10 +14,13 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.generic.edit import CreateView
 
+from datetime import timedelta
+
 from ..forms import QuizCreationForm
 from ..models import Quiz, QuizAttemptAnswer, QuizFlag, QuizHistory, QuizReview, UserActivity
 from ..tasks import generate_quiz_task, resume_quiz_task, retry_quiz_task
 from ..verification import is_email_verified
+from ..quota import get_quota, limit_reached_message
 
 
 # To limit the PDF file content
@@ -65,12 +68,33 @@ class QuizCreateView(LoginRequiredMixin, CreateView):
                     initial.pop("description", None)
         return initial
 
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["quota"] = get_quota(self.request.user)
+        return context
+
     def form_valid(self, form):
         """
         Validating the form
         Making sure the PDF files are not large enough
         to handle cost and context of llm models
         """
+        quota = get_quota(self.request.user)
+        if quota["remaining"] <= 0:
+            form.add_error(None, limit_reached_message(quota))
+            return self.form_invalid(form)
+
+        duplicate = Quiz.objects.filter(
+            creator=self.request.user,
+            quiz_name=form.cleaned_data["quiz_name"],
+            quiz_topic=form.cleaned_data["quiz_topic"],
+            status__in=("PENDING", "PROCESSING"),
+            created_at__gte=timezone.now() - timedelta(seconds=30),
+        ).order_by("-created_at").first()
+        if duplicate:
+            return redirect("quiz:processing", pk=duplicate.pk)
+
+
         pdf_file = self.request.FILES.get("pdf_file")
         if not pdf_file:
             form.add_error(None, "Please attach a PDF for quiz generation.")
@@ -158,6 +182,11 @@ def quiz_retry_view(request, pk):
         messages.error(request, "This quiz isn't in a state that can be retried.")
         return redirect("quiz:processing", pk=quiz.pk)
 
+    quota = get_quota(request.user)
+    if quota["remaining"] <= 0:
+        messages.error(request, limit_reached_message(quota))
+        return redirect("quiz:processing", pk=quiz.pk)
+
     retry_quiz_task.delay(quiz.pk)
     return redirect("quiz:processing", pk=quiz.pk)
 
@@ -172,6 +201,12 @@ def quiz_resume_view(request, pk):
     if quiz.status != "FAILED_API_ERROR":
         messages.error(request, "This quiz isn't in a state that can be resumed.")
         return redirect("quiz:processing", pk=quiz.pk)
+
+    quota = get_quota(request.user)
+    if quota["remaining"] <= 0:
+        messages.error(request, limit_reached_message(quota))
+        return redirect("quiz:processing", pk=quiz.pk)
+
     resume_quiz_task.delay(quiz.pk)
     return redirect("quiz:processing", pk=quiz.pk)
 
