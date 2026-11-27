@@ -1,0 +1,10 @@
+Hi {{ user.username }},
+
+Thanks for signing up to Marginal. Please confirm your email address by opening the link below:
+
+{{ verify_url }}
+
+The link is valid for 3 days. If you didn't create a Marginal account, you can safely ignore this email.
+
+Thanks,
+The Marginal team

@@ -17,6 +17,7 @@ from django.views.generic.edit import CreateView
 from ..forms import QuizCreationForm
 from ..models import Quiz, QuizAttemptAnswer, QuizFlag, QuizHistory, QuizReview, UserActivity
 from ..tasks import generate_quiz_task, resume_quiz_task, retry_quiz_task
+from ..verification import is_email_verified
 
 
 # To limit the PDF file content
@@ -27,6 +28,14 @@ class QuizCreateView(LoginRequiredMixin, CreateView):
     model = Quiz
     form_class = QuizCreationForm
     template_name = "quizmaker/quiz_form.html"
+
+    def dispatch(self, request, *args, **kwargs):
+        # Logged-out users fall through to LoginRequiredMixin's redirect
+        if request.user.is_authenticated and not is_email_verified(request.user):
+            messages.info(request, "Please confirm your email address to create quizzes.")
+            return redirect("quiz:verify_email_sent")
+        return super().dispatch(request, *args, **kwargs)
+
 
     def get_initial(self):
         """

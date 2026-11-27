@@ -1,0 +1,48 @@
+{% extends "quizmaker/base.html" %}
+{% load static %}
+
+{% block title %}Email confirmation — Marginal{% endblock %}
+
+{% block extra_css %}
+  <link rel="stylesheet" href="{% static 'quizmaker/manage.css' %}">
+  <link rel="stylesheet" href="{% static 'quizmaker/auth.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="card form-card">
+    <div class="form-header">
+      {% if status == "verified" %}
+        <span class="eyebrow">All set</span>
+        <h1>Email confirmed</h1>
+      {% elif status == "already" %}
+        <span class="eyebrow">All set</span>
+        <h1>Already confirmed</h1>
+      {% else %}
+        <span class="eyebrow">Link problem</span>
+        <h1>This link doesn't work</h1>
+      {% endif %}
+    </div>
+
+    {% if status == "invalid" %}
+      <p>The link may have expired (links last 3 days) or been copied incompletely.</p>
+      {% if user.is_authenticated %}
+        <form method="post" action="{% url 'quiz:resend_verification' %}" style="margin-top: 24px;">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-block">Send me a new link</button>
+        </form>
+      {% else %}
+        <p class="field-hint">Log in and we'll offer to send a fresh link.</p>
+        <a href="{% url 'quiz:login' %}" class="btn btn-block" style="margin-top: 24px;">Log in</a>
+      {% endif %}
+    {% else %}
+      <p>You can now create quizzes from your own notes.</p>
+      {% if user.is_authenticated %}
+        <a href="{% url 'quiz:quiz_create' %}" class="btn btn-block" style="margin-top: 24px;">Create your first quiz</a>
+      {% else %}
+        <a href="{% url 'quiz:login' %}" class="btn btn-block" style="margin-top: 24px;">Log in to get started</a>
+      {% endif %}
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

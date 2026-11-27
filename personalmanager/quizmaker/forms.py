@@ -1,9 +1,8 @@
 from django import forms
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.models import User
-from django.utils import timezone
 
-from .models import FlashCard, Quiz, PilotAccessCode
+from .models import FlashCard, Quiz
 
 
 class FlashCardForm(forms.ModelForm):
@@ -21,32 +20,25 @@ class QuizCreationForm(forms.ModelForm):
 
 
 class SignupForm(UserCreationForm):
-    access_code = forms.CharField(
-        label="Access code",
-        max_length=20,
-        widget=forms.TextInput(attrs={"autocomplete": "off"}),
+    email = forms.EmailField(
+        required=True,
+        max_length=254,
+        widget=forms.EmailInput(attrs={"autocomplete": "email"}),
+        help_text="We'll send a link here to confirm it's yours.",
     )
 
     class Meta:
         model = User
         fields = ("username", "email", "password1", "password2")
 
-    def clean_access_code(self):
-        code = self.cleaned_data.get("access_code", "").strip()
-        match = PilotAccessCode.objects.filter(code=code, used_by__isnull=True).first()
-        if not match:
-            raise forms.ValidationError("That access code isn't valid.")
-
-        self._matched_code = match
-        return code
-
-    def save(self, commit=True):
-        user = super().save(commit=commit)
-        if commit:
-            self._matched_code.used_by = user
-            self._matched_code.used_at = timezone.now()
-            self._matched_code.save(update_fields=["used_by", "used_at"])
-        return user
+    def clean_email(self):
+        email = self.cleaned_data["email"].strip().lower()
+        if User.objects.filter(email__iexact=email).exists():
+            raise forms.ValidationError(
+                "An account with this email already exists. "
+                "Try logging in, or reset your password."
+            )
+        return email
 
 
 

@@ -62,6 +62,9 @@ urlpatterns = [
         name="password_reset_confirm",
     ),
     path("account/", include("django.contrib.auth.urls")),
+    path("account/verify/sent/", views.verify_email_sent_view, name="verify_email_sent"),
+    path("account/verify/resend/", views.resend_verification_view, name="resend_verification"),
+    path("account/verify/<uidb64>/<token>/", views.verify_email_view, name="verify_email"),
 
     # Utility Feature links
     path("pdf-split/", views.pdf_split_view, name="pdf_split"),

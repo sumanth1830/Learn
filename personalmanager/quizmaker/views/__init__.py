@@ -21,6 +21,7 @@ from .game_api import (
     game_flashcards_view, game_flashcard_review_view, game_reset_view,
     game_area_repair_view
 )
+from .verification import verify_email_sent_view, resend_verification_view, verify_email_view
 
 
 __all__ = [
@@ -36,5 +37,6 @@ __all__ = [
     "generate_topics_preview_view", "topics_preview_list_view", "topics_preview_detail_view",
     "rate_topics_preview_view",
     "game_view", "game_state_view", "game_quiz_view", "game_quiz_submit_view",
-    "game_flashcards_view", "game_flashcard_review_view", "game_reset_view", "game_area_repair_view"
+    "game_flashcards_view", "game_flashcard_review_view", "game_reset_view", "game_area_repair_view",
+    "verify_email_sent_view", "resend_verification_view", "verify_email_view",
 ]
